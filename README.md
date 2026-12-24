@@ -64,7 +64,9 @@ Repo → **Settings → Pages** → Source: **Deploy from a branch** → Branch:
 
 ## API key yang dipakai
 
-- **Layanan SMS:** buka akun SMS-Activate (menu profil → API key) atau 5sim (menu profil → API key). Tempel di **Pengaturan API**. API key hanya tersimpan di perangkatmu.
+- **Layanan SMS:** buka akun SMS-Activate (menu profil → API key) atau 5sim (menu profil → API key). Ada dua cara memakainya:
+  1. **Simpan di Vercel (disarankan):** di dashboard Vercel → Project `panel-sms-kode` → **Settings → Environment Variables** → tambah `SMS_API_KEY` = API key kamu, centang **Production**, Save, lalu **Redeploy**. Proxy menyuntikkan key itu otomatis ke tiap panggilan, jadi kolom API key di aplikasi boleh dikosongkan dan key tidak tersimpan di browser.
+  2. **Isi di aplikasi:** tempel di **Pengaturan API**. API key hanya tersimpan di perangkatmu.
 - **Google Maps (opsional):** untuk data acak, tanpa key aplikasi memakai OpenStreetMap (gratis, tanpa key) sebagai sumber alamat. Kalau mau sumber Google Maps, buat key di Google Cloud Console → aktifkan **Geocoding API** → tempel di Pengaturan, dan isi URL proxy Vercel (panggilan Google juga butuh proxy dari browser).
 
 ## Catatan
