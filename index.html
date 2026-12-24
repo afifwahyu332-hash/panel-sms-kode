@@ -108,6 +108,7 @@ body.mode-wide footer{max-width:720px}
 .item.off{opacity:.45}
 .mini-btns{display:flex;gap:4px;flex:0 0 auto}
 .mini-btn{background:#1f1f1f;border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn2.sel{border-color:var(--acc);color:var(--acc)}
 .fab{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;background:var(--acc);color:#04120a;border:0;font-size:30px;font-weight:800;cursor:pointer;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .color-dots{display:flex;gap:10px;margin-top:10px}
 .color-dot{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
@@ -127,7 +128,7 @@ body.mode-wide footer{max-width:720px}
   <!-- STATISTIK -->
   <section class="stats">
     <div class="stat"><span>Saldo</span><strong id="balanceText">—</strong><span class="note" id="balanceNote">Tekan Cek Saldo di bawah</span></div>
-    <div class="stat"><span>Pengguna</span><strong>Admin</strong><span class="note">SMSCode · Shopee Indonesia</span></div>
+    <div class="stat"><span>Pengguna</span><strong id="adminName">Boy</strong><span class="note">SMSCode · Shopee Indonesia</span><div class="row" style="margin-top:8px"><button class="btn2 btn-sm" id="profileBoyBtn" type="button">Boy</button><button class="btn2 btn-sm" id="profileBoy2Btn" type="button">Boy 2</button></div></div>
   </section>
 
   <!-- MENU -->
@@ -334,6 +335,19 @@ function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){
 var DEFAULT_PROXY = 'https://panel-sms-kode.vercel.app/api/sms';
 var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:DEFAULT_PROXY, country:'id', service:'sp'});
 if (!settings.proxy){ settings.proxy = DEFAULT_PROXY; save('smsapp.settings', settings); } // proxy bawaan: langsung terhubung ke SMSCode tanpa isi pengaturan
+var userProfile = load('smsapp.profile', 'boy'); // 'boy' atau 'boy2'
+function currentProfile(){ return userProfile === 'boy2' ? 'boy2' : 'boy'; }
+function profileName(p){ return p === 'boy2' ? 'Boy 2' : 'Boy'; }
+function renderProfile(){
+  $('#adminName').textContent = profileName(currentProfile());
+  $('#profileBoyBtn').classList.toggle('sel', currentProfile() === 'boy');
+  $('#profileBoy2Btn').classList.toggle('sel', currentProfile() === 'boy2');
+}
+function setProfile(p){
+  userProfile = p; save('smsapp.profile', p);
+  renderProfile(); refreshBalance(); refreshPrice();
+  toast('Pengguna aktif: ' + profileName(p));
+}
 var active   = load('smsapp.active', []);
 var hist  = load('smsapp.history', []); // JANGAN dinamai "history": bentrok dengan window.history (read-only) dan mematikan seluruh skrip dalam strict mode.
 var notes    = load('smsapp.notes', []);
@@ -386,10 +400,10 @@ function copyLastCoords(){ if (lastCoords) copyText(lastCoords, 'Koordinat disal
 function openLastMaps(){ if (lastMapsUrl) window.open(lastMapsUrl, '_blank'); }
 
 /* ============ LAPISAN API (langsung / lewat proxy Vercel) ============ */
-async function httpGet(url, headers){
+async function httpGet(url, headers, extra){
   if (settings.proxy){
     var r = await fetch(settings.proxy, {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({url:url, method:'GET', headers:headers || {}})});
+      body: JSON.stringify(Object.assign({url:url, method:'GET', headers:headers || {}}, extra || {}))});
     var j = await r.json();
     if (j.error) throw new Error(j.error);
     if (j.status && j.status >= 400) throw new Error('Server menjawab HTTP ' + j.status);
@@ -398,11 +412,11 @@ async function httpGet(url, headers){
   var r2 = await fetch(url, {headers: headers || {}});
   return await r2.text();
 }
-async function httpPost(url, headers, data){
+async function httpPost(url, headers, data, extra){
   var payload = JSON.stringify(data || {});
   if (settings.proxy){
     var r = await fetch(settings.proxy, {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({url:url, method:'POST', headers:headers || {}, body:payload})});
+      body: JSON.stringify(Object.assign({url:url, method:'POST', headers:headers || {}, body:payload}, extra || {}))});
     var j = await r.json();
     if (j.error) throw new Error(j.error);
     if (j.status && j.status >= 400) throw new Error('Server menjawab HTTP ' + j.status);
@@ -417,11 +431,12 @@ function sa(action, extra){
 function s5(path){
   return httpGet(S5_BASE + path, {Authorization:'Bearer ' + settings.apiKey, Accept:'application/json'});
 }
-function sc(path, method, data, extraHeaders){
+function sc(path, method, data, extraHeaders, profile){
   var headers = {Authorization:'Bearer ' + settings.apiKey, Accept:'application/json'};
   if (extraHeaders){ for (var k in extraHeaders){ headers[k] = extraHeaders[k]; } }
-  if (method === 'POST'){ headers['Content-Type'] = 'application/json'; return httpPost(SC_BASE + path, headers, data || {}); }
-  return httpGet(SC_BASE + path, headers);
+  var prof = profile || currentProfile();
+  if (method === 'POST'){ headers['Content-Type'] = 'application/json'; return httpPost(SC_BASE + path, headers, data || {}, {profile: prof}); }
+  return httpGet(SC_BASE + path, headers, {profile: prof});
 }
 /* Cache katalog SMSCode (negara & layanan) selama sesi, supaya tidak diunduh berulang. */
 var scCache = {countries:null, services:{}};
@@ -560,7 +575,7 @@ async function buyNumber(btn, label){
       if (!cj.success) throw scError(cj, 'Gagal membeli nomor SMSCode');
       var ord = cj.data && cj.data.orders && cj.data.orders[0];
       if (!ord) throw new Error('Jawaban server: ' + JSON.stringify(cj.data));
-      order = {id:String(ord.id), number:ord.phone_number, service:svc.k, country:ct.k, price:('Rp ' + Number(ord.amount).toLocaleString('id-ID')), status:'Menunggu kode', code:null, createdAt:new Date().toISOString()};
+      order = {id:String(ord.id), number:ord.phone_number, service:svc.k, country:ct.k, price:('Rp ' + Number(ord.amount).toLocaleString('id-ID')), status:'Menunggu kode', code:null, profile:currentProfile(), createdAt:new Date().toISOString()};
     } else if (settings.provider === 'sms-activate'){
       var t = await sa('getNumber', '&service=' + svc.sa + '&country=' + ct.sa);
       if (t.indexOf('NO_BALANCE') === 0) throw new Error('Saldo tidak cukup untuk layanan ini.');
@@ -589,7 +604,7 @@ async function checkOrder(o){
   if ((!settings.apiKey && !settings.proxy) || o.code || o.status === 'Dibatalkan' || o.status === 'Selesai') return;
   try{
     if (settings.provider === 'smscode'){
-      var oj = JSON.parse(await sc('/orders/' + o.id, 'GET'));
+      var oj = JSON.parse(await sc('/orders/' + o.id, 'GET', null, null, o.profile));
       if (!oj.success) throw scError(oj, 'Gagal memeriksa pesanan SMSCode');
       var d = oj.data;
       if (d.otp_code){
@@ -619,7 +634,7 @@ async function checkOrder(o){
 async function finishOrder(id){
   var o = findById(active, id); if (!o) return;
   try{
-    if (settings.provider === 'smscode'){ await sc('/orders/finish', 'POST', {id: Number(id)}); }
+    if (settings.provider === 'smscode'){ await sc('/orders/finish', 'POST', {id: Number(id)}, null, o.profile); }
     else if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=6'); }
     else { await s5('/user/finish/' + id); }
     o.status = 'Selesai';
@@ -631,7 +646,7 @@ async function finishOrder(id){
 async function cancelOrder(id){
   var o = findById(active, id); if (!o) return;
   try{
-    if (settings.provider === 'smscode'){ await sc('/orders/cancel', 'POST', {id: Number(id)}); }
+    if (settings.provider === 'smscode'){ await sc('/orders/cancel', 'POST', {id: Number(id)}, null, o.profile); }
     else if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=8'); }
     else { await s5('/user/cancel/' + id); }
     o.status = 'Dibatalkan';
@@ -1115,6 +1130,8 @@ $('#nextLinkBtn').addEventListener('click', nextLink);
 $('#saveBtn').addEventListener('click', saveAll);
 $('#addVoucherBtn').addEventListener('click', addVoucher);
 $('#cancelVoucherBtn').addEventListener('click', cancelEditVoucher);
+$('#profileBoyBtn').addEventListener('click', function(){ setProfile('boy'); });
+$('#profileBoy2Btn').addEventListener('click', function(){ setProfile('boy2'); });
 $('#addLinkBtn').addEventListener('click', addLink);
 $('#cancelLinkBtn').addEventListener('click', cancelEditLink);
 $('#inboxCheckBtn').addEventListener('click', function(){
@@ -1151,7 +1168,7 @@ $('#provider').addEventListener('change', function(){ settings.provider = this.v
 
 loadSettingsToForm();
 applyMode();
-renderActive(); renderNotes(); renderHistory(); renderVouchers(); renderLinks();
+renderActive(); renderNotes(); renderHistory(); renderVouchers(); renderLinks(); renderProfile();
 if (settings.apiKey || settings.proxy){ refreshBalance(); refreshPrice(); }
 active.forEach(checkOrder); // langsung cek kode nomor aktif saat aplikasi dibuka
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
