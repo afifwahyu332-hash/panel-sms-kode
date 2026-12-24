@@ -178,16 +178,17 @@ a{color:var(--blue)}
 'use strict';
 /* ============ DATA REFERENSI ============ */
 var SERVICES = [
-  {k:'wa', label:'WhatsApp',  sa:'wa', s5:'whatsapp'},
-  {k:'tg', label:'Telegram',  sa:'tg', s5:'telegram'},
-  {k:'go', label:'Google',    sa:'go', s5:'google'},
-  {k:'fb', label:'Facebook',  sa:'fb', s5:'facebook'},
-  {k:'ig', label:'Instagram', sa:'ig', s5:'instagram'},
-  {k:'x',  label:'X / Twitter', sa:'tw', s5:'twitter'},
-  {k:'tt', label:'TikTok',    sa:'tt', s5:'tiktok'},
-  {k:'dc', label:'Discord',   sa:'ds', s5:'discord'},
-  {k:'ms', label:'Microsoft', sa:'mm', s5:'microsoft'},
-  {k:'am', label:'Amazon',    sa:'am', s5:'amazon'}
+  {k:'wa', label:'WhatsApp',  sa:'wa', s5:'whatsapp', sc:'whatsapp'},
+  {k:'tg', label:'Telegram',  sa:'tg', s5:'telegram', sc:'telegram'},
+  {k:'go', label:'Google',    sa:'go', s5:'google', sc:'google-youtube-gmail'},
+  {k:'fb', label:'Facebook',  sa:'fb', s5:'facebook', sc:'facebook'},
+  {k:'ig', label:'Instagram', sa:'ig', s5:'instagram', sc:'instagram-threads'},
+  {k:'x',  label:'X / Twitter', sa:'tw', s5:'twitter', sc:'twitter'},
+  {k:'tt', label:'TikTok',    sa:'tt', s5:'tiktok', sc:'tiktok-douyin'},
+  {k:'dc', label:'Discord',   sa:'ds', s5:'discord', sc:'discord'},
+  {k:'ms', label:'Microsoft', sa:'mm', s5:'microsoft', sc:'microsoft'},
+  {k:'am', label:'Amazon',    sa:'am', s5:'amazon', sc:'amazon'},
+  {k:'sp', label:'Shopee',    sa:'shp', s5:'shopee', sc:'shopee'}
 ];
 var COUNTRIES = [
   {k:'id', label:'Indonesia',       sa:'6',  s5:'indonesia'},
@@ -303,7 +304,7 @@ async function scResolve(){
   var country = countries.find(function(c){ return (c.code || '').toUpperCase() === ct.k.toUpperCase(); });
   if (!country) throw new Error('Negara ' + ct.label + ' tidak tersedia di SMSCode.');
   var services = await scServices(country.id);
-  var service = services.find(function(s){ return s.code === svc.k; });
+  var service = services.find(function(s){ return s.code === (svc.sc || svc.k); });
   if (!service) throw new Error('Layanan ' + svc.label + ' tidak tersedia di SMSCode untuk ' + ct.label + '.');
   return {countryId: country.id, platformId: service.id};
 }
