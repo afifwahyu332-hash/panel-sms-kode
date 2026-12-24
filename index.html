@@ -183,12 +183,17 @@ body.mode-wide footer{max-width:720px}
   <!-- MENU KHUSUS -->
   <section class="card">
     <h2>Menu Khusus — Voucher &amp; Link</h2>
-    <p class="sub">Tulis voucher dan link di sini. Ketuk satu item untuk memilihnya — tombol Copy Voucher / Copy Link menyalin yang terpilih. Setiap link bisa diberi nama sendiri, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Next Link hanya melewati link yang aktif, sesuai urutan.</p>
+    <p class="sub">Tulis voucher dan link di sini. Ketuk satu item untuk memilihnya — Copy Voucher menyalin kode voucher yang terpilih, Copy Link menyalin link yang sedang aktif. Nama voucher dan nama link bisa di-custom sesukamu, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Voucher yang punya link ikut masuk putaran Next Link. Next Link hanya melewati yang aktif, sesuai urutan.</p>
     <div class="mut" id="currentVoucher">Voucher terpilih: —</div>
-    <label for="voucherInput">Tambah voucher</label>
+    <label for="voucherNameInput">Nama voucher (bisa di-custom)</label>
+    <input type="text" id="voucherNameInput" placeholder="cth: Voucher Shopee 10%, Diskon Toko, ...">
+    <label for="voucherInput">Kode voucher</label>
+    <input type="text" id="voucherInput" placeholder="cth: SHOPEE10 atau kode voucher apa saja">
+    <label for="voucherLinkInput">Link voucher (opsional — ikut Next Link)</label>
     <div class="row">
-      <input type="text" id="voucherInput" placeholder="cth: SHOPEE10 atau kode voucher apa saja">
+      <input type="url" id="voucherLinkInput" placeholder="cth: https://shopee.co.id/...">
       <button class="btn2" id="addVoucherBtn" type="button" style="flex:0 0 auto">Tambah</button>
+      <button class="btn2" id="cancelVoucherBtn" type="button" style="flex:0 0 auto;display:none">Batal</button>
     </div>
     <div id="voucherList"></div>
     <div class="mut mt" id="currentLink">Link terpilih: —</div>
@@ -855,14 +860,25 @@ function deleteHistory(id){
 /* ============ MENU KHUSUS — VOUCHER & LINK ============ */
 function currentVoucher(){ return vouchers.find(function(v){ return v.id === selVoucher; }) || vouchers[0] || null; }
 function currentLink(){ return links.find(function(l){ return l.id === selLink; }) || links[0] || null; }
+function voucherName(v){ return v.name || v.text; }
+function voucherOn(v){ return v.on !== false; }
 function renderVouchers(){
   var box = $('#voucherList');
   var cv = currentVoucher();
-  $('#currentVoucher').textContent = 'Voucher terpilih: ' + (cv ? cv.text : '—');
+  $('#currentVoucher').textContent = 'Voucher terpilih: ' + (cv ? voucherName(cv) : '—');
   if (!vouchers.length){ box.innerHTML = '<p class="empty">Belum ada voucher. Tambahkan di atas.</p>'; return; }
   box.innerHTML = vouchers.map(function(v){
     var sel = cv && cv.id === v.id;
-    return '<div class="item pick' + (sel ? ' sel' : '') + '" onclick="selectVoucher(' + v.id + ')"><span class="x" onclick="event.stopPropagation(); deleteVoucher(' + v.id + ')">✕</span><span class="note-text">' + esc(v.text) + '</span></div>';
+    var off = v.url && !voucherOn(v);
+    return '<div class="item pick' + (sel ? ' sel' : '') + (off ? ' off' : '') + '" onclick="selectVoucher(' + v.id + ')">' +
+      '<div class="link-body"><div class="link-name">' + esc(voucherName(v)) + '</div><div class="link-url">' + esc(v.text) + (v.url ? ' \u00b7 ' + esc(v.url) : '') + '</div></div>' +
+      '<div class="mini-btns">' +
+      '<button class="mini-btn" type="button" title="Naik" onclick="event.stopPropagation(); moveVoucher(' + v.id + ', -1)">\u2191</button>' +
+      '<button class="mini-btn" type="button" title="Turun" onclick="event.stopPropagation(); moveVoucher(' + v.id + ', 1)">\u2193</button>' +
+      '<button class="mini-btn" type="button" title="Link ikut / tidak ikut Next Link" onclick="event.stopPropagation(); toggleVoucher(' + v.id + ')">' + (voucherOn(v) ? '\u2713' : '\u25cb') + '</button>' +
+      '<button class="mini-btn" type="button" title="Ubah nama" onclick="event.stopPropagation(); editVoucher(' + v.id + ')">Ubah</button>' +
+      '<button class="mini-btn" type="button" title="Hapus" onclick="event.stopPropagation(); deleteVoucher(' + v.id + ')">\u2715</button>' +
+      '</div></div>';
   }).join('');
 }
 function linkName(l){ return l.name || l.text; }
@@ -870,7 +886,7 @@ function linkOn(l){ return l.on !== false; }
 function renderLinks(){
   var box = $('#linkList');
   var cl = currentLink();
-  $('#currentLink').textContent = 'Link terpilih: ' + (cl ? linkName(cl) : '—');
+  $('#currentLink').textContent = 'Link terpilih: ' + (currentRot() ? currentRot().name : '—');
   if (!links.length){ box.innerHTML = '<p class="empty">Belum ada link. Tambahkan di atas.</p>'; return; }
   box.innerHTML = links.map(function(l){
     var sel = cl && cl.id === l.id;
@@ -919,14 +935,59 @@ function cancelEditLink(){
   $('#addLinkBtn').textContent = 'Tambah';
   $('#cancelLinkBtn').style.display = 'none';
 }
-function selectVoucher(id){ selVoucher = id; renderVouchers(); }
-function selectLink(id){ selLink = id; renderLinks(); }
+var editingVoucherId = null;
+function selectVoucher(id){ selVoucher = id; selRot = 'voucher:' + id; renderVouchers(); }
+function selectLink(id){ selLink = id; selRot = 'link:' + id; renderLinks(); }
 function deleteVoucher(id){ vouchers = vouchers.filter(function(v){ return v.id !== id; }); save('smsapp.vouchers', vouchers); renderVouchers(); toast('Voucher dihapus.'); }
 function deleteLink(id){ links = links.filter(function(l){ return l.id !== id; }); save('smsapp.links', links); renderLinks(); toast('Link dihapus.'); }
+function moveVoucher(id, dir){
+  var i = vouchers.findIndex(function(v){ return v.id === id; });
+  if (i < 0) return;
+  var j = i + dir;
+  if (j < 0 || j >= vouchers.length) return;
+  var tmp = vouchers[i]; vouchers[i] = vouchers[j]; vouchers[j] = tmp;
+  save('smsapp.vouchers', vouchers); renderVouchers();
+}
+function toggleVoucher(id){
+  var v = vouchers.find(function(x){ return x.id === id; });
+  if (!v) return;
+  v.on = !voucherOn(v);
+  save('smsapp.vouchers', vouchers); renderVouchers();
+  toast(v.on ? 'Link voucher diaktifkan untuk Next Link.' : 'Link voucher dinonaktifkan dari Next Link.');
+}
+function editVoucher(id){
+  var v = vouchers.find(function(x){ return x.id === id; });
+  if (!v) return;
+  editingVoucherId = v.id;
+  $('#voucherNameInput').value = voucherName(v);
+  $('#voucherInput').value = v.text;
+  $('#voucherLinkInput').value = v.url || '';
+  $('#addVoucherBtn').textContent = 'Simpan';
+  $('#cancelVoucherBtn').style.display = '';
+  $('#voucherNameInput').focus();
+}
+function cancelEditVoucher(){
+  editingVoucherId = null;
+  $('#voucherNameInput').value = '';
+  $('#voucherInput').value = '';
+  $('#voucherLinkInput').value = '';
+  $('#addVoucherBtn').textContent = 'Tambah';
+  $('#cancelVoucherBtn').style.display = 'none';
+}
 function addVoucher(){
-  var t = $('#voucherInput').value.trim(); if (!t){ toast('Isi voucher dulu'); return; }
-  vouchers.unshift({id:Date.now(), text:t}); save('smsapp.vouchers', vouchers);
-  $('#voucherInput').value = ''; renderVouchers(); toast('Voucher ditambahkan.');
+  var t = $('#voucherInput').value.trim(); if (!t){ toast('Isi kode voucher dulu'); return; }
+  var nm = $('#voucherNameInput').value.trim();
+  var url = $('#voucherLinkInput').value.trim();
+  if (editingVoucherId != null){
+    var v = vouchers.find(function(x){ return x.id === editingVoucherId; });
+    if (v){ v.text = t; v.name = nm || t; v.url = url; }
+    toast('Voucher diubah.');
+  } else {
+    vouchers.unshift({id:Date.now(), name: nm || t, text:t, url:url, on:true});
+    toast('Voucher ditambahkan.');
+  }
+  save('smsapp.vouchers', vouchers);
+  cancelEditVoucher(); renderVouchers();
 }
 function addLink(){
   var t = $('#linkInput').value.trim(); if (!t){ toast('Isi link dulu'); return; }
@@ -946,17 +1007,33 @@ function copyVoucher(){
   var v = currentVoucher(); if (!v){ toast('Belum ada voucher — tambahkan di Menu Khusus'); return; }
   copyText(v.text, 'Voucher disalin');
 }
+var selRot = null; // 'link:ID' atau 'voucher:ID'
+function rotationItems(){
+  var items = [];
+  links.filter(linkOn).forEach(function(l){ items.push({kind:'link', id:l.id, name:linkName(l), text:l.text}); });
+  vouchers.forEach(function(v){ if (v.url && voucherOn(v)) items.push({kind:'voucher', id:v.id, name:voucherName(v), text:v.url}); });
+  return items;
+}
+function currentRot(){
+  var items = rotationItems();
+  var cur = null;
+  if (selRot) cur = items.find(function(it){ return (it.kind + ':' + it.id) === selRot; });
+  return cur || items[0] || null;
+}
 function copyLink(){
-  var l = currentLink(); if (!l){ toast('Belum ada link — tambahkan di Menu Khusus'); return; }
-  copyText(l.text, 'Link disalin');
+  var cur = currentRot();
+  if (!cur){ toast('Belum ada link — tambahkan di Menu Khusus'); return; }
+  copyText(cur.text, 'Link disalin');
 }
 function nextLink(){
-  var act = links.filter(linkOn);
-  if (!act.length){ toast('Tidak ada link aktif — aktifkan dulu di Menu Khusus'); return; }
-  var cur = currentLink();
-  var i = act.findIndex(function(l){ return cur && l.id === cur.id; });
-  var n = act[(i + 1) % act.length];
-  selLink = n.id; renderLinks(); toast('Link berikutnya: ' + linkName(n));
+  var items = rotationItems();
+  if (!items.length){ toast('Tidak ada link aktif — tambahkan di Menu Khusus'); return; }
+  var cur = currentRot();
+  var i = items.findIndex(function(it){ return cur && it.kind === cur.kind && it.id === cur.id; });
+  var n = items[(i + 1) % items.length];
+  selRot = n.kind + ':' + n.id;
+  if (n.kind === 'link'){ selLink = n.id; } else { selVoucher = n.id; }
+  renderLinks(); renderVouchers(); toast('Link berikutnya: ' + n.name);
 }
 function copyCode(){
   var o = active[0];
@@ -1037,6 +1114,7 @@ $('#copyLinkBtn').addEventListener('click', copyLink);
 $('#nextLinkBtn').addEventListener('click', nextLink);
 $('#saveBtn').addEventListener('click', saveAll);
 $('#addVoucherBtn').addEventListener('click', addVoucher);
+$('#cancelVoucherBtn').addEventListener('click', cancelEditVoucher);
 $('#addLinkBtn').addEventListener('click', addLink);
 $('#cancelLinkBtn').addEventListener('click', cancelEditLink);
 $('#inboxCheckBtn').addEventListener('click', function(){
