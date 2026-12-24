@@ -20,6 +20,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 main{max-width:390px;margin:0 auto;padding:14px 14px 40px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:390px;margin:0 auto;padding:10px 14px 16px}
 .top h1{margin:0;font-size:23px;font-weight:800;letter-spacing:.5px}
+.by{color:var(--mut);font-size:13px;margin-top:2px}
 .pill{display:inline-block;font-size:12px;font-weight:800;padding:5px 12px;border-radius:999px;background:#14532d;color:#4ade80;letter-spacing:.5px;white-space:nowrap}
 .pill.off{background:#450a0a;color:#fca5a5}
 .pill.wait{background:#422006;color:#fcd34d}
@@ -96,7 +97,10 @@ body.mode-wide footer{max-width:720px}
 </head>
 <body>
 <header class="top">
-  <h1>SMS CONTROL CENTER</h1>
+  <div>
+    <h1>SMS CONTROL CENTER</h1>
+    <div class="by">by Afif Wahyu</div>
+  </div>
   <span id="statusBadge" class="pill">ONLINE</span>
 </header>
 <main>
@@ -250,8 +254,9 @@ body.mode-wide footer{max-width:720px}
 
 </main>
 <footer>
-  SMS Control Center v1.1 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v1.2 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
+  <br>by Afif Wahyu
 </footer>
 <div id="toast"></div>
 <script>
