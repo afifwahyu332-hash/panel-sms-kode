@@ -3,53 +3,66 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panel SMS Kode — Nomor, Data Acak &amp; Catatan</title>
-<meta name="theme-color" content="#0b1220">
+<title>SMS Control Center — Panel SMS Kode</title>
+<meta name="theme-color" content="#000000">
 <meta name="description" content="Panel lokal untuk membeli nomor virtual, menerima kode SMS, data acak lokasi, catatan, dan riwayat pembelian.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{
-  --bg:#0b1220; --card:#111c2e; --card2:#0f1930; --line:#1e2d45;
-  --txt:#e2e8f0; --mut:#94a3b8; --acc:#22c55e; --acc-d:#16a34a;
-  --blue:#38bdf8; --warn:#f59e0b; --danger:#ef4444; --radius:14px;
+  --bg:#000000; --card:#161616; --card2:#1f1f1f; --line:#2a2a2a;
+  --txt:#f5f5f5; --mut:#9ca3af; --acc:#22c55e;
+  --blue:#2563eb; --gold:#b45309; --red:#dc2626; --green:#16a34a; --orange:#ea580c;
+  --radius:16px;
 }
 *{box-sizing:border-box}
-html{scrollbar-color:#334155 var(--bg)}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
-header{padding:22px 16px 8px;max-width:1080px;margin:0 auto}
-header h1{margin:0;font-size:26px;letter-spacing:-.5px}
-header h1 span{color:var(--acc)}
-header p{margin:6px 0 0;color:var(--mut);font-size:14px}
-main{max-width:1080px;margin:0 auto;padding:12px 16px 40px}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px 16px}
+.top h1{margin:0;font-size:23px;font-weight:800;letter-spacing:.5px}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:5px 12px;border-radius:999px;background:#14532d;color:#4ade80;letter-spacing:.5px;white-space:nowrap}
+.pill.off{background:#450a0a;color:#fca5a5}
+.pill.wait{background:#422006;color:#fcd34d}
+.pill.mut{background:#262626;color:#9ca3af}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.stat{background:#262626;border-radius:var(--radius);padding:16px 18px}
+.stat span{display:block;color:#a3a3a3;font-size:15px}
+.stat strong{display:block;font-size:25px;font-weight:800;margin-top:2px;word-break:break-all}
+.stat .note{display:block;font-size:12px;color:#737373;margin-top:2px}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.padbtn{border:0;border-radius:var(--radius);padding:20px 8px;font-size:19px;font-weight:800;color:#fff;cursor:pointer;font-family:inherit}
+.padbtn:active{transform:scale(.97)}
+.padbtn:disabled{opacity:.6;cursor:default}
+.b-blue{background:var(--blue)} .b-gold{background:var(--gold)} .b-red{background:var(--red)}
+.b-green{background:var(--green)} .b-orange{background:var(--orange)}
+.inbox{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.inbox h2{margin:0;font-size:22px;font-weight:800}
+.inbox .sub{color:var(--mut);font-size:14px;margin:6px 0 14px}
+.inbox .num{font-size:17px;color:#d4d4d4;word-break:break-all}
+.inbox .code{font-size:50px;font-weight:800;letter-spacing:2px;line-height:1.15;margin:6px 0 12px;word-break:break-all}
+.inbox .meta{color:var(--mut);font-size:13px;margin:12px 0 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
 .card h2{margin:0 0 4px;font-size:18px}
 .card .sub{color:var(--mut);font-size:13px;margin:0 0 14px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:760px){.grid2{grid-template-columns:1fr}}
 label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
 input[type=text],input[type=password],input[type=url],select,textarea{
-  width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
+  width:100%;background:#0f0f0f;border:1px solid var(--line);color:var(--txt);
   border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 textarea{min-height:74px;resize:vertical}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1 1 auto}
 .btn{background:var(--acc);color:#04120a;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer}
-.btn:hover{background:var(--acc-d)}
 .btn2{background:transparent;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:14px;cursor:pointer}
-.btn2:hover{border-color:var(--blue)}
 .btn-danger{background:transparent;color:#fca5a5;border:1px solid #7f1d1d;border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
-.btn-danger:hover{background:#7f1d1d33}
 .btn-sm{padding:7px 12px;font-size:13px}
 .mt{margin-top:14px}
-.big{font-size:26px;font-weight:800;letter-spacing:.5px}
 .mut{color:var(--mut);font-size:13px}
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;font-weight:800;letter-spacing:3px;color:var(--acc)}
 .item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;background:var(--card2)}
 .item .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .item .num{font-size:19px;font-weight:800;letter-spacing:1px}
-.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#1e293b;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#262626;color:var(--mut)}
 .badge.ok{background:#14532d;color:#86efac}
 .badge.wait{background:#422006;color:#fcd34d}
 .badge.bad{background:#450a0a;color:#fca5a5}
@@ -62,20 +75,128 @@ details summary::-webkit-details-marker{display:none}
 details summary::after{content:"  ▾";color:var(--mut);font-size:14px}
 .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:14px;margin-top:10px}
 .kv b{color:var(--mut);font-weight:600}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#1e293b;border:1px solid var(--line);color:var(--txt);padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:99;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#262626;border:1px solid var(--line);color:var(--txt);padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:99;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .note-title{font-weight:700}
-.note-text{white-space:pre-wrap;word-break:break-word;font-size:14px;margin:6px 0 10px;color:#cbd5e1}
-footer{max-width:1080px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:12px}
-a{color:var(--blue)}
+.note-text{white-space:pre-wrap;word-break:break-word;font-size:14px;margin:6px 0 10px;color:#d4d4d4}
+footer{max-width:560px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:12px}
+a{color:#60a5fa}
+.pick{cursor:pointer}
+.pick.sel{border-color:var(--acc);background:#052e16}
+.pick .x{float:right;color:#fca5a5;font-weight:700;cursor:pointer;padding:0 4px}
+.pick .note-text{margin:0}
 </style>
 </head>
 <body>
-<header>
-  <h1>Panel <span>SMS Kode</span></h1>
-  <p>Beli nomor virtual &middot; terima kode SMS &middot; data acak lokasi &middot; catatan &middot; riwayat pembelian. Berjalan lokal di perangkatmu, tanpa unduh data.</p>
+<header class="top">
+  <h1>SMS CONTROL CENTER</h1>
+  <span id="statusBadge" class="pill">ONLINE</span>
 </header>
 <main>
+
+  <!-- STATISTIK -->
+  <section class="stats">
+    <div class="stat"><span>Saldo</span><strong id="balanceText">—</strong><span class="note" id="balanceNote">Tekan Cek Saldo di bawah</span></div>
+    <div class="stat"><span>Pengguna</span><strong>Admin</strong><span class="note">SMSCode · Shopee Indonesia</span></div>
+  </section>
+
+  <!-- TOMBOL UTAMA -->
+  <section class="pad">
+    <button id="randomBtn" class="padbtn b-blue" type="button">Data Alamat</button>
+    <button id="copyVoucherBtn" class="padbtn b-gold" type="button">Copy Voucher</button>
+    <button id="buyBtn" class="padbtn b-red" type="button">Order SMS</button>
+    <button id="copyCodeBtn" class="padbtn b-blue" type="button">Copy Code</button>
+    <button id="copyNumberBtn" class="padbtn b-green" type="button">Copy Nomor</button>
+    <button id="copyLinkBtn" class="padbtn b-gold" type="button">Copy Link</button>
+    <button id="nextLinkBtn" class="padbtn b-orange" type="button">Next Link</button>
+    <button id="saveBtn" class="padbtn b-green" type="button">Simpan</button>
+  </section>
+
+  <!-- SMS INBOX -->
+  <section class="inbox">
+    <h2>SMS INBOX</h2>
+    <p class="sub">Nomor dan pesan masuk dari provider</p>
+    <div class="num" id="inboxNumber">—</div>
+    <div class="code" id="inboxCode">—</div>
+    <span id="inboxBadge" class="pill mut">BELUM ADA NOMOR</span>
+    <p class="meta" id="inboxMeta"></p>
+    <div class="row mt">
+      <button class="btn2 btn-sm" id="refreshBalance" type="button">Cek Saldo</button>
+      <button class="btn2 btn-sm" id="inboxCheckBtn" type="button">Cek Kode Sekarang</button>
+    </div>
+  </section>
+
+  <!-- BELI NOMOR -->
+  <section class="card">
+    <h2>Beli Nomor</h2>
+    <p class="sub">Tombol Order SMS di atas langsung membeli nomor Shopee Indonesia. Ubah pilihan di bawah untuk layanan / negara lain, lalu tekan tombol beli kedua.</p>
+    <label for="service">Layanan (untuk kode apa)</label>
+    <select id="service"></select>
+    <label for="country">Negara nomor</label>
+    <select id="country"></select>
+    <div class="mut mt" id="priceText"></div>
+    <div class="mt"><button class="btn" id="buyBtn2" type="button">Beli Nomor (pilihan di atas)</button></div>
+    <div class="mut mt" id="buyStatus"></div>
+  </section>
+
+  <!-- MENU KHUSUS -->
+  <section class="card">
+    <h2>Menu Khusus — Voucher &amp; Link</h2>
+    <p class="sub">Tulis voucher dan link di sini. Ketuk satu item untuk memilihnya — tombol Copy Voucher / Copy Link menyalin yang terpilih. Next Link pindah ke link berikutnya.</p>
+    <div class="mut" id="currentVoucher">Voucher terpilih: —</div>
+    <label for="voucherInput">Tambah voucher</label>
+    <div class="row">
+      <input type="text" id="voucherInput" placeholder="cth: SHOPEE10 atau kode voucher apa saja">
+      <button class="btn2" id="addVoucherBtn" type="button" style="flex:0 0 auto">Tambah</button>
+    </div>
+    <div id="voucherList"></div>
+    <div class="mut mt" id="currentLink">Link terpilih: —</div>
+    <label for="linkInput">Tambah link</label>
+    <div class="row">
+      <input type="url" id="linkInput" placeholder="cth: https://shopee.co.id/...">
+      <button class="btn2" id="addLinkBtn" type="button" style="flex:0 0 auto">Tambah</button>
+    </div>
+    <div id="linkList"></div>
+  </section>
+
+  <!-- DATA ACAK -->
+  <section class="card">
+    <h2>Data Acak — Google Maps</h2>
+    <p class="sub">Tombol Data Alamat di atas mengacak alamat dan langsung menyalinnya. Hasil terakhir tampil di sini.</p>
+    <label for="area">Wilayah acak</label>
+    <select id="area">
+      <option value="id">Indonesia</option>
+      <option value="world">Seluruh dunia</option>
+    </select>
+    <div id="randomResult" class="mt"></div>
+  </section>
+
+  <!-- NOMOR AKTIF -->
+  <section class="card">
+    <h2>Nomor Aktif — Kode SMS Masuk</h2>
+    <p class="sub">Kode dicek otomatis tiap 15 detik selama nomor masih aktif.</p>
+    <div id="activeList"><p class="empty">Belum ada nomor aktif. Beli nomor di atas untuk mulai.</p></div>
+  </section>
+
+  <!-- CATATAN -->
+  <section class="card">
+    <h2>Catatan</h2>
+    <p class="sub">Tersimpan lokal di perangkatmu. Tiap catatan bisa disalin dengan satu ketukan.</p>
+    <label for="noteTitle">Judul catatan</label>
+    <input type="text" id="noteTitle" placeholder="cth: Akun WhatsApp toko">
+    <label for="noteText">Isi catatan</label>
+    <textarea id="noteText" placeholder="Tulis apa saja — nomor, kode, alamat, pengingat..."></textarea>
+    <div class="mt"><button class="btn" id="addNoteBtn" type="button">Simpan Catatan</button></div>
+    <div id="notesList"></div>
+  </section>
+
+  <!-- RIWAYAT -->
+  <section class="card">
+    <h2>Riwayat Pembelian Nomor</h2>
+    <p class="sub">Terisi otomatis setiap kali kamu membeli nomor lewat aplikasi ini.</p>
+    <div id="historyList"></div>
+    <div class="mt"><button class="btn2 btn-sm" id="clearHistory" type="button">Hapus Semua Riwayat</button></div>
+  </section>
 
   <!-- PENGATURAN -->
   <section class="card">
@@ -103,74 +224,9 @@ a{color:var(--blue)}
     </details>
   </section>
 
-  <div class="grid2">
-    <!-- BELI NOMOR -->
-    <section class="card">
-      <h2>Beli Nomor</h2>
-      <p class="sub">Saldo diperbarui dari layanan SMS yang kamu pilih.</p>
-      <div class="row">
-        <div>
-          <div class="mut">Saldo</div>
-          <div class="big" id="balanceText">—</div>
-          <div class="mut" id="balanceNote">Isi API key di Pengaturan (atau simpan di Vercel), lalu tekan Cek Saldo.</div>
-        </div>
-        <button class="btn2" id="refreshBalance" type="button" style="flex:0 0 auto">Cek Saldo</button>
-      </div>
-      <label for="service">Layanan (untuk kode apa)</label>
-      <select id="service"></select>
-      <label for="country">Negara nomor</label>
-      <select id="country"></select>
-      <div class="mut mt" id="priceText"></div>
-      <div class="mt"><button class="btn" id="buyBtn" type="button">Beli Nomor</button></div>
-      <div class="mut mt" id="buyStatus"></div>
-    </section>
-
-    <!-- DATA ACAK -->
-    <section class="card">
-      <h2>Data Acak — Google Maps</h2>
-      <p class="sub">Titik acak di peta beserta alamat aslinya. Cocok untuk data contoh / pengujian.</p>
-      <label for="area">Wilayah acak</label>
-      <select id="area">
-        <option value="id">Indonesia</option>
-        <option value="world">Seluruh dunia</option>
-      </select>
-      <div class="mt"><button class="btn" id="randomBtn" type="button">Acak Lokasi</button></div>
-      <div id="randomResult" class="mt"></div>
-    </section>
-  </div>
-
-  <!-- NOMOR AKTIF -->
-  <section class="card">
-    <h2>Nomor Aktif — Kode SMS Masuk</h2>
-    <p class="sub">Kode dicek otomatis tiap 15 detik selama nomor masih aktif. Tekan "Cek Kode" untuk memeriksa sekarang.</p>
-    <div id="activeList"><p class="empty">Belum ada nomor aktif. Beli nomor di atas untuk mulai.</p></div>
-  </section>
-
-  <div class="grid2">
-    <!-- CATATAN -->
-    <section class="card">
-      <h2>Catatan</h2>
-      <p class="sub">Tersimpan lokal di perangkatmu. Tiap catatan bisa disalin dengan satu ketukan.</p>
-      <label for="noteTitle">Judul catatan</label>
-      <input type="text" id="noteTitle" placeholder="cth: Akun WhatsApp toko">
-      <label for="noteText">Isi catatan</label>
-      <textarea id="noteText" placeholder="Tulis apa saja — nomor, kode, alamat, pengingat..."></textarea>
-      <div class="mt"><button class="btn" id="addNoteBtn" type="button">Simpan Catatan</button></div>
-      <div id="notesList"></div>
-    </section>
-
-    <!-- RIWAYAT -->
-    <section class="card">
-      <h2>Riwayat Pembelian Nomor</h2>
-      <p class="sub">Terisi otomatis setiap kali kamu membeli nomor lewat aplikasi ini.</p>
-      <div id="historyList"></div>
-      <div class="mt"><button class="btn2 btn-sm" id="clearHistory" type="button">Hapus Semua Riwayat</button></div>
-    </section>
-  </div>
-
 </main>
 <footer>
-  Panel SMS Kode v1.0 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v1.1 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
 </footer>
 <div id="toast"></div>
@@ -210,14 +266,24 @@ var SC_BASE = 'https://api.smscode.gg/v1';
 /* ============ PENYIMPANAN LOKAL ============ */
 function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:'', country:'id', service:'wa'});
+var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:'', country:'id', service:'sp'});
 var active   = load('smsapp.active', []);
 var hist  = load('smsapp.history', []); // JANGAN dinamai "history": bentrok dengan window.history (read-only) dan mematikan seluruh skrip dalam strict mode.
 var notes    = load('smsapp.notes', []);
+var vouchers = load('smsapp.vouchers', []);
+var links    = load('smsapp.links', []);
+var selVoucher = null; // id voucher terpilih
+var selLink = null;    // id link terpilih
+var lastAddress = '';
 
 /* ============ BANTUAN UI ============ */
 function $(s){ return document.querySelector(s); }
 var toastTimer = null;
+function setStatus(online){
+  var b = $('#statusBadge'); if (!b) return;
+  b.textContent = online ? 'ONLINE' : 'OFFLINE';
+  b.className = 'pill' + (online ? '' : ' off');
+}
 function toast(msg){
   var t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3200);
@@ -341,7 +407,8 @@ async function refreshBalance(){
       $('#balanceText').textContent = '$ ' + Number(bal).toLocaleString('id-ID');
       $('#balanceNote').textContent = 'Saldo 5sim (Dollar).';
     }
-  }catch(e){ $('#balanceText').textContent = '—'; toast('Gagal cek saldo: ' + e.message); }
+    setStatus(true);
+  }catch(e){ $('#balanceText').textContent = '—'; setStatus(false); toast('Gagal cek saldo: ' + e.message); }
 }
 async function refreshPrice(){
   var svc = SERVICES.find(function(s){ return s.k === $('#service').value; });
@@ -368,11 +435,11 @@ async function refreshPrice(){
 function serviceLabel(k){ var s = SERVICES.find(function(x){ return x.k === k; }); return s ? s.label : k; }
 function countryLabel(k){ var c = COUNTRIES.find(function(x){ return x.k === k; }); return c ? c.label : k; }
 
-async function buyNumber(){
+async function buyNumber(btn, label){
   if (needKey()) return;
   var svc = SERVICES.find(function(s){ return s.k === $('#service').value; });
   var ct = COUNTRIES.find(function(c){ return c.k === $('#country').value; });
-  var btn = $('#buyBtn'); btn.disabled = true; btn.textContent = 'Membeli...';
+  btn = btn || $('#buyBtn'); label = label || 'Order SMS'; btn.disabled = true; btn.textContent = 'Membeli...';
   $('#buyStatus').textContent = '';
   try{
     var order;
@@ -408,7 +475,7 @@ async function buyNumber(){
     $('#buyStatus').textContent = 'Nomor didapat: ' + order.number + ' — menunggu kode SMS masuk.';
     toast('Nomor didapat: ' + order.number);
   }catch(e){ $('#buyStatus').textContent = 'Gagal membeli: ' + e.message; toast('Gagal membeli: ' + e.message); }
-  btn.disabled = false; btn.textContent = 'Beli Nomor';
+  btn.disabled = false; btn.textContent = label;
 }
 
 async function checkOrder(o){
@@ -473,7 +540,18 @@ function badgeFor(status){
   if (status === 'Dibatalkan') return '<span class="badge bad">' + esc(status) + '</span>';
   return '<span class="badge wait">' + esc(status) + '</span>';
 }
+function renderInbox(){
+  var b = $('#inboxBadge'), o = active[0];
+  if (!o){ $('#inboxNumber').textContent = '—'; $('#inboxCode').textContent = '—'; b.textContent = 'BELUM ADA NOMOR'; b.className = 'pill mut'; $('#inboxMeta').textContent = ''; return; }
+  $('#inboxNumber').textContent = o.number;
+  $('#inboxCode').textContent = o.code || '••••••';
+  if (o.code){ b.textContent = 'KODE DITERIMA'; b.className = 'pill'; }
+  else if (o.status === 'Dibatalkan'){ b.textContent = 'DIBATALKAN'; b.className = 'pill off'; }
+  else { b.textContent = 'MENUNGGU KODE'; b.className = 'pill wait'; }
+  $('#inboxMeta').textContent = serviceLabel(o.service) + ' · ' + countryLabel(o.country) + ' · ' + fmtDate(o.createdAt) + (o.price != null ? ' · ' + o.price : '');
+}
 function renderActive(){
+  renderInbox();
   var box = $('#activeList');
   if (!active.length){ box.innerHTML = '<p class="empty">Belum ada nomor aktif. Beli nomor di atas untuk mulai.</p>'; return; }
   box.innerHTML = active.map(function(o){
@@ -537,6 +615,7 @@ async function randomLocation(){
       }
     }catch(e){ source = 'Koordinat saja (geocode gagal)'; }
   }
+  lastAddress = address;
   var mapsUrl = 'https://www.google.com/maps?q=' + lat + ',' + lng;
   box.innerHTML =
     '<div class="item"><div class="kv">' +
@@ -597,6 +676,76 @@ function deleteHistory(id){
   save('smsapp.history', hist); renderHistory();
 }
 
+
+/* ============ MENU KHUSUS — VOUCHER & LINK ============ */
+function currentVoucher(){ return vouchers.find(function(v){ return v.id === selVoucher; }) || vouchers[0] || null; }
+function currentLink(){ return links.find(function(l){ return l.id === selLink; }) || links[0] || null; }
+function renderVouchers(){
+  var box = $('#voucherList');
+  var cv = currentVoucher();
+  $('#currentVoucher').textContent = 'Voucher terpilih: ' + (cv ? cv.text : '—');
+  if (!vouchers.length){ box.innerHTML = '<p class="empty">Belum ada voucher. Tambahkan di atas.</p>'; return; }
+  box.innerHTML = vouchers.map(function(v){
+    var sel = cv && cv.id === v.id;
+    return '<div class="item pick' + (sel ? ' sel' : '') + '" onclick="selectVoucher(' + v.id + ')"><span class="x" onclick="event.stopPropagation(); deleteVoucher(' + v.id + ')">✕</span><span class="note-text">' + esc(v.text) + '</span></div>';
+  }).join('');
+}
+function renderLinks(){
+  var box = $('#linkList');
+  var cl = currentLink();
+  $('#currentLink').textContent = 'Link terpilih: ' + (cl ? cl.text : '—');
+  if (!links.length){ box.innerHTML = '<p class="empty">Belum ada link. Tambahkan di atas.</p>'; return; }
+  box.innerHTML = links.map(function(l){
+    var sel = cl && cl.id === l.id;
+    return '<div class="item pick' + (sel ? ' sel' : '') + '" onclick="selectLink(' + l.id + ')"><span class="x" onclick="event.stopPropagation(); deleteLink(' + l.id + ')">✕</span><span class="note-text">' + esc(l.text) + '</span></div>';
+  }).join('');
+}
+function selectVoucher(id){ selVoucher = id; renderVouchers(); }
+function selectLink(id){ selLink = id; renderLinks(); }
+function deleteVoucher(id){ vouchers = vouchers.filter(function(v){ return v.id !== id; }); save('smsapp.vouchers', vouchers); renderVouchers(); toast('Voucher dihapus.'); }
+function deleteLink(id){ links = links.filter(function(l){ return l.id !== id; }); save('smsapp.links', links); renderLinks(); toast('Link dihapus.'); }
+function addVoucher(){
+  var t = $('#voucherInput').value.trim(); if (!t){ toast('Isi voucher dulu'); return; }
+  vouchers.unshift({id:Date.now(), text:t}); save('smsapp.vouchers', vouchers);
+  $('#voucherInput').value = ''; renderVouchers(); toast('Voucher ditambahkan.');
+}
+function addLink(){
+  var t = $('#linkInput').value.trim(); if (!t){ toast('Isi link dulu'); return; }
+  links.unshift({id:Date.now(), text:t}); save('smsapp.links', links);
+  $('#linkInput').value = ''; renderLinks(); toast('Link ditambahkan.');
+}
+function copyVoucher(){
+  var v = currentVoucher(); if (!v){ toast('Belum ada voucher — tambahkan di Menu Khusus'); return; }
+  copyText(v.text, 'Voucher disalin');
+}
+function copyLink(){
+  var l = currentLink(); if (!l){ toast('Belum ada link — tambahkan di Menu Khusus'); return; }
+  copyText(l.text, 'Link disalin');
+}
+function nextLink(){
+  if (!links.length){ toast('Belum ada link — tambahkan di Menu Khusus'); return; }
+  var cur = currentLink();
+  var i = links.findIndex(function(l){ return cur && l.id === cur.id; });
+  var n = links[(i + 1) % links.length];
+  selLink = n.id; renderLinks(); toast('Link berikutnya: ' + n.text);
+}
+function copyCode(){
+  var o = active[0];
+  if (!o){ toast('Belum ada nomor aktif — tekan Order SMS dulu'); return; }
+  if (!o.code){ toast('Kode belum masuk — tekan Cek Kode'); return; }
+  copyText(o.code, 'Kode disalin');
+}
+function copyNumber(){
+  var o = active[0];
+  if (!o){ toast('Belum ada nomor aktif — tekan Order SMS dulu'); return; }
+  copyText(o.number, 'Nomor disalin');
+}
+function saveAll(){
+  save('smsapp.vouchers', vouchers); save('smsapp.links', links);
+  save('smsapp.notes', notes); save('smsapp.settings', settings);
+  toast('Tersimpan.');
+}
+
 /* ============ PENGATURAN ============ */
 function fillSelect(el, list, key){
   el.innerHTML = list.map(function(x){ return '<option value="' + x.k + '">' + esc(x.label) + '</option>'; }).join('');
@@ -626,8 +775,31 @@ function saveSettings(){
 /* ============ MULAI ============ */
 $('#saveSettings').addEventListener('click', saveSettings);
 $('#refreshBalance').addEventListener('click', refreshBalance);
-$('#buyBtn').addEventListener('click', buyNumber);
-$('#randomBtn').addEventListener('click', randomLocation);
+$('#buyBtn').addEventListener('click', function(){
+  /* Order SMS selalu Shopee Indonesia */
+  $('#service').value = 'sp'; $('#country').value = 'id';
+  settings.service = 'sp'; settings.country = 'id'; save('smsapp.settings', settings);
+  refreshPrice(); buyNumber(this, 'Order SMS');
+});
+$('#buyBtn2').addEventListener('click', function(){ buyNumber(this, 'Beli Nomor (pilihan di atas)'); });
+$('#randomBtn').addEventListener('click', async function(){
+  await randomLocation();
+  if (lastAddress && lastAddress !== '—'){ copyText(lastAddress, 'Alamat disalin'); }
+  else { toast('Alamat tidak ditemukan, coba lagi'); }
+});
+$('#copyVoucherBtn').addEventListener('click', copyVoucher);
+$('#copyCodeBtn').addEventListener('click', copyCode);
+$('#copyNumberBtn').addEventListener('click', copyNumber);
+$('#copyLinkBtn').addEventListener('click', copyLink);
+$('#nextLinkBtn').addEventListener('click', nextLink);
+$('#saveBtn').addEventListener('click', saveAll);
+$('#addVoucherBtn').addEventListener('click', addVoucher);
+$('#addLinkBtn').addEventListener('click', addLink);
+$('#inboxCheckBtn').addEventListener('click', function(){
+  var o = active[0];
+  if (!o){ toast('Belum ada nomor aktif'); return; }
+  toast('Memeriksa kode...'); checkOrder(o);
+});
 $('#addNoteBtn').addEventListener('click', addNote);
 $('#clearHistory').addEventListener('click', function(){
   if (!hist.length) return;
@@ -642,7 +814,7 @@ $('#country').addEventListener('change', function(){ settings.country = this.val
 $('#provider').addEventListener('change', function(){ settings.provider = this.value; save('smsapp.settings', settings); refreshPrice(); });
 
 loadSettingsToForm();
-renderActive(); renderNotes(); renderHistory();
+renderActive(); renderNotes(); renderHistory(); renderVouchers(); renderLinks();
 if (settings.apiKey || settings.proxy){ refreshBalance(); refreshPrice(); }
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
   navigator.serviceWorker.register('sw.js').catch(function(){});
