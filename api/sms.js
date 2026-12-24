@@ -2,6 +2,15 @@
 // Dipakai karena browser memblokir panggilan langsung ke API tersebut (CORS).
 // Cara pakai: deploy folder ini ke Vercel, lalu isi URL proxy di Pengaturan aplikasi:
 //   https://namadomainmu.vercel.app/api/sms
+//
+// API KEY LANGSUNG DI VERCEL (disarankan):
+//   Di dashboard Vercel → Project → Settings → Environment Variables,
+//   tambah SMS_API_KEY = <API key layanan SMS kamu>, centang Production, lalu Redeploy.
+//   Kalau SMS_API_KEY terisi, proxy menyuntikkan key itu ke tiap panggilan
+//   (parameter api_key untuk SMS-Activate, header Bearer untuk 5sim),
+//   jadi kolom API key di aplikasi boleh dikosongkan — key tidak tersimpan di browser.
+//   Key yang dikirim dari aplikasi (bila diisi) tetap dipakai; key Vercel hanya
+//   dipakai bila aplikasi tidak mengirim key.
 // Hanya host di ALLOW yang boleh diteruskan.
 
 var ALLOW = [
@@ -25,6 +34,19 @@ module.exports = async function (req, res) {
   if (ALLOW.indexOf(u.hostname) === -1) {
     res.status(403).json({ error: 'Host tidak diizinkan: ' + u.hostname });
     return;
+  }
+  // Suntikkan API key dari environment Vercel bila aplikasi tidak mengirim key.
+  var serverKey = process.env.SMS_API_KEY || '';
+  if (serverKey) {
+    if (u.hostname === 'api.sms-activate.ae' && !u.searchParams.get('api_key')) {
+      u.searchParams.set('api_key', serverKey);
+    }
+    if (u.hostname === '5sim.net') {
+      var auth = headers.Authorization || '';
+      if (!auth || auth.trim() === 'Bearer') {
+        headers.Authorization = 'Bearer ' + serverKey;
+      }
+    }
   }
   try {
     var r = await fetch(u.toString(), { method: method, headers: headers });
