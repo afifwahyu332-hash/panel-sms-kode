@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b1220"/>
+  <rect x="86" y="120" width="340" height="240" rx="48" fill="#22c55e"/>
+  <path d="M170 360 L130 440 L230 360 Z" fill="#22c55e"/>
+  <text x="256" y="268" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="bold" fill="#04120a" text-anchor="middle">SMS</text>
+  <circle cx="392" cy="392" r="34" fill="#38bdf8"/>
+  <text x="392" y="408" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="bold" fill="#04121f" text-anchor="middle">#</text>
+</svg>
