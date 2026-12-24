@@ -81,15 +81,15 @@ a{color:var(--blue)}
   <section class="card">
     <details id="settingsBox">
       <summary>Pengaturan API</summary>
-      <p class="sub">API key hanya tersimpan di browser perangkatmu sendiri (localStorage). Tidak dikirim ke mana pun kecuali ke layanan SMS / proxy yang kamu isi di sini.</p>
+      <p class="sub">API key bisa disimpan langsung di Vercel (Environment Variable <code>SMS_API_KEY</code>) supaya tidak perlu diisi di sini — atau isi di bawah, hanya tersimpan di browser perangkatmu sendiri (localStorage). Tidak dikirim ke mana pun kecuali ke layanan SMS / proxy yang kamu isi di sini.</p>
       <label for="provider">Layanan SMS</label>
       <select id="provider">
         <option value="sms-activate">SMS-Activate (api.sms-activate.ae)</option>
         <option value="5sim">5sim (5sim.net)</option>
       </select>
-      <label for="apiKey">API Key layanan SMS</label>
+      <label for="apiKey">API Key layanan SMS (boleh kosong bila sudah diisi di Vercel)</label>
       <div class="row">
-        <input type="password" id="apiKey" placeholder="Tempel API key kamu di sini" autocomplete="off">
+        <input type="password" id="apiKey" placeholder="Kosongkan bila key sudah diisi di Vercel (SMS_API_KEY)" autocomplete="off">
         <button class="btn2" id="showKey" type="button" style="flex:0 0 auto">Lihat</button>
       </div>
       <label for="proxy">URL Proxy (opsional, untuk Vercel)</label>
@@ -111,7 +111,7 @@ a{color:var(--blue)}
         <div>
           <div class="mut">Saldo</div>
           <div class="big" id="balanceText">—</div>
-          <div class="mut" id="balanceNote">Isi API key dulu, lalu tekan Cek Saldo.</div>
+          <div class="mut" id="balanceNote">Isi API key di Pengaturan (atau simpan di Vercel), lalu tekan Cek Saldo.</div>
         </div>
         <button class="btn2" id="refreshBalance" type="button" style="flex:0 0 auto">Cek Saldo</button>
       </div>
@@ -257,7 +257,7 @@ function s5(path){
   return httpGet(S5_BASE + path, {Authorization:'Bearer ' + settings.apiKey, Accept:'application/json'});
 }
 function needKey(){
-  if (!settings.apiKey){ toast('Isi API key dulu di Pengaturan'); $('#settingsBox').open = true; return true; }
+  if (!settings.apiKey && !settings.proxy){ toast('Isi API key dulu di Pengaturan (atau simpan di Vercel)'); $('#settingsBox').open = true; return true; }
   return false;
 }
 
@@ -285,7 +285,7 @@ async function refreshBalance(){
 async function refreshPrice(){
   var svc = SERVICES.find(function(s){ return s.k === $('#service').value; });
   var ct = COUNTRIES.find(function(c){ return c.k === $('#country').value; });
-  if (settings.provider !== 'sms-activate' || !settings.apiKey){ $('#priceText').textContent = ''; return; }
+  if (settings.provider !== 'sms-activate' || (!settings.apiKey && !settings.proxy)){ $('#priceText').textContent = ''; return; }
   try{
     var j = JSON.parse(await sa('getPrices', '&service=' + svc.sa + '&country=' + ct.sa));
     var info = j[ct.sa] && j[ct.sa][svc.sa];
@@ -329,7 +329,7 @@ async function buyNumber(){
 }
 
 async function checkOrder(o){
-  if (!settings.apiKey || o.code || o.status === 'Dibatalkan' || o.status === 'Selesai') return;
+  if ((!settings.apiKey && !settings.proxy) || o.code || o.status === 'Dibatalkan' || o.status === 'Selesai') return;
   try{
     if (settings.provider === 'sms-activate'){
       var t = await sa('getStatus', '&id=' + o.id);
@@ -550,7 +550,7 @@ $('#provider').addEventListener('change', function(){ settings.provider = this.v
 
 loadSettingsToForm();
 renderActive(); renderNotes(); renderHistory();
-if (settings.apiKey){ refreshBalance(); refreshPrice(); }
+if (settings.apiKey || settings.proxy){ refreshBalance(); refreshPrice(); }
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
   navigator.serviceWorker.register('sw.js').catch(function(){});
 }
