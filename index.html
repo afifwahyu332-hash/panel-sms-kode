@@ -17,8 +17,8 @@
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
-main{max-width:560px;margin:0 auto;padding:14px 14px 40px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px 16px}
+main{max-width:390px;margin:0 auto;padding:14px 14px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:390px;margin:0 auto;padding:10px 14px 16px}
 .top h1{margin:0;font-size:23px;font-weight:800;letter-spacing:.5px}
 .pill{display:inline-block;font-size:12px;font-weight:800;padding:5px 12px;border-radius:999px;background:#14532d;color:#4ade80;letter-spacing:.5px;white-space:nowrap}
 .pill.off{background:#450a0a;color:#fca5a5}
@@ -79,12 +79,19 @@ details summary::after{content:"  ▾";color:var(--mut);font-size:14px}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .note-title{font-weight:700}
 .note-text{white-space:pre-wrap;word-break:break-word;font-size:14px;margin:6px 0 10px;color:#d4d4d4}
-footer{max-width:560px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:12px}
+footer{max-width:390px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:12px}
 a{color:#60a5fa}
 .pick{cursor:pointer}
 .pick.sel{border-color:var(--acc);background:#052e16}
 .pick .x{float:right;color:#fca5a5;font-weight:700;cursor:pointer;padding:0 4px}
 .pick .note-text{margin:0}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{flex:1;background:#1f1f1f;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 6px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.sel{background:var(--acc);color:#04120a;border-color:var(--acc)}
+body.mode-wide main{max-width:720px}
+body.mode-wide .top{max-width:720px}
+body.mode-wide footer{max-width:720px}
+#historyList{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -99,6 +106,15 @@ a{color:#60a5fa}
     <div class="stat"><span>Saldo</span><strong id="balanceText">—</strong><span class="note" id="balanceNote">Tekan Cek Saldo di bawah</span></div>
     <div class="stat"><span>Pengguna</span><strong>Admin</strong><span class="note">SMSCode · Shopee Indonesia</span></div>
   </section>
+
+  <!-- MENU -->
+  <nav class="tabs">
+    <button id="tabPanel" class="tab sel" type="button">Panel Utama</button>
+    <button id="tabNotes" class="tab" type="button">Catatan</button>
+    <button id="modeBtn" class="tab" type="button">Mode: Mobile</button>
+  </nav>
+
+  <div id="viewPanel">
 
   <!-- TOMBOL UTAMA -->
   <section class="pad">
@@ -123,6 +139,7 @@ a{color:#60a5fa}
     <div class="row mt">
       <button class="btn2 btn-sm" id="refreshBalance" type="button">Cek Saldo</button>
       <button class="btn2 btn-sm" id="inboxCheckBtn" type="button">Cek Kode Sekarang</button>
+      <button class="btn2 btn-sm" id="inboxCancelBtn" type="button">Batal</button>
     </div>
   </section>
 
@@ -135,6 +152,7 @@ a{color:#60a5fa}
     <label for="country">Negara nomor</label>
     <select id="country"></select>
     <div class="mut mt" id="priceText"></div>
+    <div id="priceOptions"></div>
     <div class="mt"><button class="btn" id="buyBtn2" type="button">Beli Nomor (pilihan di atas)</button></div>
     <div class="mut mt" id="buyStatus"></div>
   </section>
@@ -178,6 +196,10 @@ a{color:#60a5fa}
     <div id="activeList"><p class="empty">Belum ada nomor aktif. Beli nomor di atas untuk mulai.</p></div>
   </section>
 
+  </div>
+
+  <div id="viewNotes" style="display:none">
+
   <!-- CATATAN -->
   <section class="card">
     <h2>Catatan</h2>
@@ -189,6 +211,8 @@ a{color:#60a5fa}
     <div class="mt"><button class="btn" id="addNoteBtn" type="button">Simpan Catatan</button></div>
     <div id="notesList"></div>
   </section>
+
+  </div>
 
   <!-- RIWAYAT -->
   <section class="card">
@@ -382,6 +406,26 @@ function needKey(){
   return false;
 }
 
+/* ============ PILIHAN HARGA SMSCode ============ */
+var scProducts = [];
+var selProduct = null;
+function renderPriceOptions(){
+  var box = $('#priceOptions');
+  if (!scProducts.length){ box.innerHTML = ''; return; }
+  box.innerHTML = scProducts.map(function(p){
+    var sel = p.catalog_product_id === selProduct;
+    var op = p.operator_name ? esc(p.operator_name) : 'Semua operator';
+    return '<div class="item pick' + (sel ? ' sel' : '') + '" onclick="selectProduct(' + p.catalog_product_id + ')">' +
+      '<b>Rp ' + Number(p.price).toLocaleString('id-ID') + '</b> · tersedia ' + p.available + ' nomor<br>' +
+      '<span class="mut">' + op + '</span></div>';
+  }).join('');
+}
+function selectProduct(id){
+  selProduct = id; renderPriceOptions();
+  var p = scProducts.find(function(x){ return x.catalog_product_id === id; });
+  if (p){ $('#priceText').textContent = 'Dipilih: ±Rp ' + Number(p.price).toLocaleString('id-ID') + '  ·  tersedia: ' + p.available + ' nomor.'; toast('Harga dipilih: Rp ' + Number(p.price).toLocaleString('id-ID')); }
+}
+
 /* ============ SALDO & HARGA ============ */
 async function refreshBalance(){
   if (needKey()) return;
@@ -416,11 +460,14 @@ async function refreshPrice(){
   if (settings.provider === 'smscode'){
     try{
       var r = await scResolve();
-      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=1&page=1', 'GET'));
+      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=5&page=1', 'GET'));
       if (!pj.success) throw scError(pj, 'Gagal memuat harga SMSCode');
-      var p = pj.data && pj.data[0];
-      $('#priceText').textContent = p ? ('Harga: ±Rp ' + Number(p.price).toLocaleString('id-ID') + '  ·  tersedia: ' + p.available + ' nomor') : '';
-    }catch(e){ $('#priceText').textContent = ''; }
+      scProducts = pj.data || [];
+      if (!scProducts.length || !scProducts.some(function(x){ return x.catalog_product_id === selProduct; })) selProduct = scProducts.length ? scProducts[0].catalog_product_id : null;
+      renderPriceOptions();
+      var p = scProducts[0];
+      $('#priceText').textContent = p ? ('Termurah: ±Rp ' + Number(p.price).toLocaleString('id-ID') + '  ·  tersedia: ' + p.available + ' nomor — ketuk salah satu harga di bawah untuk memilih.') : '';
+    }catch(e){ scProducts = []; selProduct = null; $('#priceText').textContent = ''; $('#priceOptions').innerHTML = ''; }
     return;
   }
   if (settings.provider !== 'sms-activate' || (!settings.apiKey && !settings.proxy)){ $('#priceText').textContent = ''; return; }
@@ -445,9 +492,13 @@ async function buyNumber(btn, label){
     var order;
     if (settings.provider === 'smscode'){
       var r = await scResolve();
-      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=1&page=1', 'GET'));
-      if (!pj.success) throw scError(pj, 'Gagal memuat produk SMSCode');
-      var p = pj.data && pj.data[0];
+      var p = null;
+      if (scProducts.length){ p = scProducts.find(function(x){ return x.catalog_product_id === selProduct; }) || scProducts[0]; }
+      if (!p){
+        var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=1&page=1', 'GET'));
+        if (!pj.success) throw scError(pj, 'Gagal memuat produk SMSCode');
+        p = pj.data && pj.data[0];
+      }
       if (!p || !p.available) throw new Error('Nomor tidak tersedia untuk layanan & negara ini. Coba negara lain.');
       var key = 'sc' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
       var cj = JSON.parse(await sc('/orders/create', 'POST', {catalog_product_id: p.catalog_product_id, quantity: 1}, {'Idempotency-Key': key}));
@@ -583,6 +634,26 @@ function randomLatLng(area){
   if (area === 'id') return {lat: -11 + Math.random() * 17, lng: 95 + Math.random() * 46};
   return {lat: -60 + Math.random() * 135, lng: -180 + Math.random() * 360};
 }
+/* Alamat acak lokal (tanpa koneksi) — dipakai bila Google Maps & OpenStreetMap gagal. */
+var ADDR_STREETS = ['Jl. Merdeka','Jl. Sudirman','Jl. Diponegoro','Jl. Gajah Mada','Jl. Ahmad Yani','Jl. Pahlawan','Jl. Veteran','Jl. Kartini','Jl. S. Parman','Jl. Hayam Wuruk','Jl. Raya Bogor','Jl. Kenanga','Jl. Melati','Jl. Mawar','Jl. Anggrek','Jl. Cendana','Jl. Flamboyan','Jl. Teratai','Jl. Pemuda','Jl. Kemerdekaan'];
+var ADDR_CITIES = [
+  {kota:'Jakarta Selatan', prov:'DKI Jakarta', kode:'12190'},
+  {kota:'Bandung', prov:'Jawa Barat', kode:'40115'},
+  {kota:'Surabaya', prov:'Jawa Timur', kode:'60241'},
+  {kota:'Medan', prov:'Sumatera Utara', kode:'20111'},
+  {kota:'Semarang', prov:'Jawa Tengah', kode:'50131'},
+  {kota:'Yogyakarta', prov:'DI Yogyakarta', kode:'55165'},
+  {kota:'Makassar', prov:'Sulawesi Selatan', kode:'90111'},
+  {kota:'Palembang', prov:'Sumatera Selatan', kode:'30111'},
+  {kota:'Denpasar', prov:'Bali', kode:'80221'},
+  {kota:'Malang', prov:'Jawa Timur', kode:'65111'}
+];
+function randomAddressLocal(){
+  var st = ADDR_STREETS[Math.floor(Math.random() * ADDR_STREETS.length)];
+  var c = ADDR_CITIES[Math.floor(Math.random() * ADDR_CITIES.length)];
+  var no = 1 + Math.floor(Math.random() * 200);
+  return {place:c.kota, address: st + ' No. ' + no + ', ' + c.kota + ', ' + c.prov + ' ' + c.kode, source:'Acak lokal (tanpa koneksi)'};
+}
 async function randomLocation(){
   var area = $('#area').value;
   var p = randomLatLng(area);
@@ -614,6 +685,10 @@ async function randomLocation(){
         source = 'OpenStreetMap';
       }
     }catch(e){ source = 'Koordinat saja (geocode gagal)'; }
+  }
+  if (address === '—'){
+    var la = randomAddressLocal();
+    place = la.place; address = la.address; source = la.source;
   }
   lastAddress = address;
   var mapsUrl = 'https://www.google.com/maps?q=' + lat + ',' + lng;
@@ -772,6 +847,20 @@ function saveSettings(){
   refreshPrice();
 }
 
+/* ============ TAMPILAN: TAB & MODE MOBILE ============ */
+var uiMode = load('smsapp.mode', 'mobile');
+function showView(v){
+  $('#viewPanel').style.display = v === 'panel' ? '' : 'none';
+  $('#viewNotes').style.display = v === 'notes' ? '' : 'none';
+  $('#tabPanel').classList.toggle('sel', v === 'panel');
+  $('#tabNotes').classList.toggle('sel', v === 'notes');
+  try{ document.documentElement.scrollTop = 0; }catch(e){}
+}
+function applyMode(){
+  document.body.classList.toggle('mode-wide', uiMode === 'wide');
+  $('#modeBtn').textContent = 'Mode: ' + (uiMode === 'wide' ? 'Lebar' : 'Mobile');
+}
+
 /* ============ MULAI ============ */
 $('#saveSettings').addEventListener('click', saveSettings);
 $('#refreshBalance').addEventListener('click', refreshBalance);
@@ -800,6 +889,17 @@ $('#inboxCheckBtn').addEventListener('click', function(){
   if (!o){ toast('Belum ada nomor aktif'); return; }
   toast('Memeriksa kode...'); checkOrder(o);
 });
+$('#inboxCancelBtn').addEventListener('click', function(){
+  var o = active[0];
+  if (!o){ toast('Belum ada nomor aktif'); return; }
+  cancelOrder(o.id);
+});
+$('#tabPanel').addEventListener('click', function(){ showView('panel'); });
+$('#tabNotes').addEventListener('click', function(){ showView('notes'); });
+$('#modeBtn').addEventListener('click', function(){
+  uiMode = uiMode === 'wide' ? 'mobile' : 'wide';
+  save('smsapp.mode', uiMode); applyMode(); toast('Mode tampilan: ' + (uiMode === 'wide' ? 'Lebar' : 'Mobile'));
+});
 $('#addNoteBtn').addEventListener('click', addNote);
 $('#clearHistory').addEventListener('click', function(){
   if (!hist.length) return;
@@ -814,6 +914,7 @@ $('#country').addEventListener('change', function(){ settings.country = this.val
 $('#provider').addEventListener('change', function(){ settings.provider = this.value; save('smsapp.settings', settings); refreshPrice(); });
 
 loadSettingsToForm();
+applyMode();
 renderActive(); renderNotes(); renderHistory(); renderVouchers(); renderLinks();
 if (settings.apiKey || settings.proxy){ refreshBalance(); refreshPrice(); }
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
