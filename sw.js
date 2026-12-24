@@ -2,16 +2,17 @@
    Hanya aktif bila aplikasi disajikan lewat http(s), bukan file:// langsung.
    Versi cache dinaikkan tiap ada perubahan file, supaya browser tidak
    menampilkan index.html lama dari cache. */
-var CACHE = 'smsapp-v2';
+var CACHE = 'smsapp-v3';
 var FILES = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', function (e) {
+  self.skipWaiting(); // versi baru langsung aktif, tidak menunggu semua tab ditutup
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-  }));
+  }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;

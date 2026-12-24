@@ -102,6 +102,12 @@ body.mode-wide footer{max-width:720px}
 .note-card-date{font-size:11px;opacity:.6;margin-top:10px}
 .note-card-actions{display:flex;gap:6px;margin-top:10px}
 .note-card-actions button{flex:1;background:rgba(0,0,0,.08);border:0;border-radius:8px;padding:7px 0;font-size:12px;font-weight:700;color:inherit;cursor:pointer;font-family:inherit}
+.link-body{flex:1;min-width:0}
+.link-name{font-weight:700;word-break:break-word}
+.link-url{font-size:12px;color:var(--mut);word-break:break-all}
+.item.off{opacity:.45}
+.mini-btns{display:flex;gap:4px;flex:0 0 auto}
+.mini-btn{background:#1f1f1f;border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:5px 8px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 .fab{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;background:var(--acc);color:#04120a;border:0;font-size:30px;font-weight:800;cursor:pointer;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .color-dots{display:flex;gap:10px;margin-top:10px}
 .color-dot{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
@@ -177,7 +183,7 @@ body.mode-wide footer{max-width:720px}
   <!-- MENU KHUSUS -->
   <section class="card">
     <h2>Menu Khusus — Voucher &amp; Link</h2>
-    <p class="sub">Tulis voucher dan link di sini. Ketuk satu item untuk memilihnya — tombol Copy Voucher / Copy Link menyalin yang terpilih. Next Link pindah ke link berikutnya.</p>
+    <p class="sub">Tulis voucher dan link di sini. Ketuk satu item untuk memilihnya — tombol Copy Voucher / Copy Link menyalin yang terpilih. Setiap link bisa diberi nama sendiri, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Next Link hanya melewati link yang aktif, sesuai urutan.</p>
     <div class="mut" id="currentVoucher">Voucher terpilih: —</div>
     <label for="voucherInput">Tambah voucher</label>
     <div class="row">
@@ -186,10 +192,13 @@ body.mode-wide footer{max-width:720px}
     </div>
     <div id="voucherList"></div>
     <div class="mut mt" id="currentLink">Link terpilih: —</div>
-    <label for="linkInput">Tambah link</label>
+    <label for="linkNameInput">Nama link (bisa di-custom)</label>
+    <input type="text" id="linkNameInput" placeholder="cth: Shopee Toko, Link WA, ...">
+    <label for="linkInput">Link / URL</label>
     <div class="row">
       <input type="url" id="linkInput" placeholder="cth: https://shopee.co.id/...">
       <button class="btn2" id="addLinkBtn" type="button" style="flex:0 0 auto">Tambah</button>
+      <button class="btn2" id="cancelLinkBtn" type="button" style="flex:0 0 auto;display:none">Batal</button>
     </div>
     <div id="linkList"></div>
   </section>
@@ -856,15 +865,59 @@ function renderVouchers(){
     return '<div class="item pick' + (sel ? ' sel' : '') + '" onclick="selectVoucher(' + v.id + ')"><span class="x" onclick="event.stopPropagation(); deleteVoucher(' + v.id + ')">✕</span><span class="note-text">' + esc(v.text) + '</span></div>';
   }).join('');
 }
+function linkName(l){ return l.name || l.text; }
+function linkOn(l){ return l.on !== false; }
 function renderLinks(){
   var box = $('#linkList');
   var cl = currentLink();
-  $('#currentLink').textContent = 'Link terpilih: ' + (cl ? cl.text : '—');
+  $('#currentLink').textContent = 'Link terpilih: ' + (cl ? linkName(cl) : '—');
   if (!links.length){ box.innerHTML = '<p class="empty">Belum ada link. Tambahkan di atas.</p>'; return; }
   box.innerHTML = links.map(function(l){
     var sel = cl && cl.id === l.id;
-    return '<div class="item pick' + (sel ? ' sel' : '') + '" onclick="selectLink(' + l.id + ')"><span class="x" onclick="event.stopPropagation(); deleteLink(' + l.id + ')">✕</span><span class="note-text">' + esc(l.text) + '</span></div>';
+    var off = !linkOn(l);
+    return '<div class="item pick' + (sel ? ' sel' : '') + (off ? ' off' : '') + '" onclick="selectLink(' + l.id + ')">' +
+      '<div class="link-body"><div class="link-name">' + esc(linkName(l)) + '</div><div class="link-url">' + esc(l.text) + '</div></div>' +
+      '<div class="mini-btns">' +
+      '<button class="mini-btn" type="button" title="Naik" onclick="event.stopPropagation(); moveLink(' + l.id + ', -1)">\u2191</button>' +
+      '<button class="mini-btn" type="button" title="Turun" onclick="event.stopPropagation(); moveLink(' + l.id + ', 1)">\u2193</button>' +
+      '<button class="mini-btn" type="button" title="Aktif / nonaktif di Next Link" onclick="event.stopPropagation(); toggleLink(' + l.id + ')">' + (off ? '\u25cb' : '\u2713') + '</button>' +
+      '<button class="mini-btn" type="button" title="Ubah nama" onclick="event.stopPropagation(); editLink(' + l.id + ')">Ubah</button>' +
+      '<button class="mini-btn" type="button" title="Hapus" onclick="event.stopPropagation(); deleteLink(' + l.id + ')">\u2715</button>' +
+      '</div></div>';
   }).join('');
+}
+var editingLinkId = null;
+function moveLink(id, dir){
+  var i = links.findIndex(function(l){ return l.id === id; });
+  if (i < 0) return;
+  var j = i + dir;
+  if (j < 0 || j >= links.length) return;
+  var tmp = links[i]; links[i] = links[j]; links[j] = tmp;
+  save('smsapp.links', links); renderLinks();
+}
+function toggleLink(id){
+  var l = links.find(function(x){ return x.id === id; });
+  if (!l) return;
+  l.on = !linkOn(l);
+  save('smsapp.links', links); renderLinks();
+  toast(l.on ? 'Link diaktifkan untuk Next Link.' : 'Link dinonaktifkan dari Next Link.');
+}
+function editLink(id){
+  var l = links.find(function(x){ return x.id === id; });
+  if (!l) return;
+  editingLinkId = l.id;
+  $('#linkNameInput').value = linkName(l);
+  $('#linkInput').value = l.text;
+  $('#addLinkBtn').textContent = 'Simpan';
+  $('#cancelLinkBtn').style.display = '';
+  $('#linkNameInput').focus();
+}
+function cancelEditLink(){
+  editingLinkId = null;
+  $('#linkNameInput').value = '';
+  $('#linkInput').value = '';
+  $('#addLinkBtn').textContent = 'Tambah';
+  $('#cancelLinkBtn').style.display = 'none';
 }
 function selectVoucher(id){ selVoucher = id; renderVouchers(); }
 function selectLink(id){ selLink = id; renderLinks(); }
@@ -877,8 +930,17 @@ function addVoucher(){
 }
 function addLink(){
   var t = $('#linkInput').value.trim(); if (!t){ toast('Isi link dulu'); return; }
-  links.unshift({id:Date.now(), text:t}); save('smsapp.links', links);
-  $('#linkInput').value = ''; renderLinks(); toast('Link ditambahkan.');
+  var nm = $('#linkNameInput').value.trim();
+  if (editingLinkId != null){
+    var l = links.find(function(x){ return x.id === editingLinkId; });
+    if (l){ l.text = t; l.name = nm || t; }
+    toast('Link diubah.');
+  } else {
+    links.unshift({id:Date.now(), name: nm || t, text:t, on:true});
+    toast('Link ditambahkan.');
+  }
+  save('smsapp.links', links);
+  cancelEditLink(); renderLinks();
 }
 function copyVoucher(){
   var v = currentVoucher(); if (!v){ toast('Belum ada voucher — tambahkan di Menu Khusus'); return; }
@@ -889,11 +951,12 @@ function copyLink(){
   copyText(l.text, 'Link disalin');
 }
 function nextLink(){
-  if (!links.length){ toast('Belum ada link — tambahkan di Menu Khusus'); return; }
+  var act = links.filter(linkOn);
+  if (!act.length){ toast('Tidak ada link aktif — aktifkan dulu di Menu Khusus'); return; }
   var cur = currentLink();
-  var i = links.findIndex(function(l){ return cur && l.id === cur.id; });
-  var n = links[(i + 1) % links.length];
-  selLink = n.id; renderLinks(); toast('Link berikutnya: ' + n.text);
+  var i = act.findIndex(function(l){ return cur && l.id === cur.id; });
+  var n = act[(i + 1) % act.length];
+  selLink = n.id; renderLinks(); toast('Link berikutnya: ' + linkName(n));
 }
 function copyCode(){
   var o = active[0];
@@ -975,6 +1038,7 @@ $('#nextLinkBtn').addEventListener('click', nextLink);
 $('#saveBtn').addEventListener('click', saveAll);
 $('#addVoucherBtn').addEventListener('click', addVoucher);
 $('#addLinkBtn').addEventListener('click', addLink);
+$('#cancelLinkBtn').addEventListener('click', cancelEditLink);
 $('#inboxCheckBtn').addEventListener('click', function(){
   var o = active[0];
   if (!o){ toast('Belum ada nomor aktif'); return; }
