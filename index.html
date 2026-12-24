@@ -93,6 +93,19 @@ body.mode-wide main{max-width:720px}
 body.mode-wide .top{max-width:720px}
 body.mode-wide footer{max-width:720px}
 #historyList{overflow-x:auto}
+.notes-title{font-size:26px;font-weight:800;margin:4px 0 12px}
+#noteSearch{border-radius:999px;background:#1f1f1f}
+.notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.note-card{border-radius:14px;padding:14px;cursor:pointer}
+.note-card-title{font-weight:800;font-size:15px;word-break:break-word}
+.note-card-text{font-size:13px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.note-card-date{font-size:11px;opacity:.6;margin-top:10px}
+.note-card-actions{display:flex;gap:6px;margin-top:10px}
+.note-card-actions button{flex:1;background:rgba(0,0,0,.08);border:0;border-radius:8px;padding:7px 0;font-size:12px;font-weight:700;color:inherit;cursor:pointer;font-family:inherit}
+.fab{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;background:var(--acc);color:#04120a;border:0;font-size:30px;font-weight:800;cursor:pointer;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.color-dots{display:flex;gap:10px;margin-top:10px}
+.color-dot{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.color-dot.sel{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
 </style>
 </head>
 <body>
@@ -205,15 +218,24 @@ body.mode-wide footer{max-width:720px}
   <div id="viewNotes" style="display:none">
 
   <!-- CATATAN -->
-  <section class="card">
-    <h2>Catatan</h2>
-    <p class="sub">Tersimpan lokal di perangkatmu. Tiap catatan bisa disalin dengan satu ketukan.</p>
-    <label for="noteTitle">Judul catatan</label>
-    <input type="text" id="noteTitle" placeholder="cth: Akun WhatsApp toko">
-    <label for="noteText">Isi catatan</label>
-    <textarea id="noteText" placeholder="Tulis apa saja — nomor, kode, alamat, pengingat..."></textarea>
-    <div class="mt"><button class="btn" id="addNoteBtn" type="button">Simpan Catatan</button></div>
-    <div id="notesList"></div>
+  <section>
+    <h2 class="notes-title">Catatan</h2>
+    <input type="text" id="noteSearch" placeholder="Cari catatan...">
+    <div id="notesList" class="notes-grid"></div>
+    <button id="noteFab" class="fab" type="button" title="Catatan baru">+</button>
+    <div id="noteEditor" class="card mt" style="display:none">
+      <h2 id="noteEditorTitle">Catatan Baru</h2>
+      <label for="noteTitle">Judul catatan</label>
+      <input type="text" id="noteTitle" placeholder="Judul">
+      <label for="noteText">Isi catatan</label>
+      <textarea id="noteText" placeholder="Tulis catatan..."></textarea>
+      <label>Warna kartu</label>
+      <div class="color-dots" id="noteColors"></div>
+      <div class="row mt">
+        <button class="btn" id="addNoteBtn" type="button">Simpan Catatan</button>
+        <button class="btn2" id="cancelNoteBtn" type="button">Batal</button>
+      </div>
+    </div>
   </section>
 
   </div>
@@ -295,7 +317,9 @@ var SC_BASE = 'https://api.smscode.gg/v1';
 /* ============ PENYIMPANAN LOKAL ============ */
 function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:'', country:'id', service:'sp'});
+var DEFAULT_PROXY = 'https://panel-sms-kode.vercel.app/api/sms';
+var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:DEFAULT_PROXY, country:'id', service:'sp'});
+if (!settings.proxy){ settings.proxy = DEFAULT_PROXY; save('smsapp.settings', settings); } // proxy bawaan: langsung terhubung ke SMSCode tanpa isi pengaturan
 var active   = load('smsapp.active', []);
 var hist  = load('smsapp.history', []); // JANGAN dinamai "history": bentrok dengan window.history (read-only) dan mematikan seluruh skrip dalam strict mode.
 var notes    = load('smsapp.notes', []);
@@ -304,6 +328,8 @@ var links    = load('smsapp.links', []);
 var selVoucher = null; // id voucher terpilih
 var selLink = null;    // id link terpilih
 var lastAddress = '';
+var lastCoords = '';
+var lastMapsUrl = '';
 
 /* ============ BANTUAN UI ============ */
 function $(s){ return document.querySelector(s); }
@@ -334,6 +360,16 @@ function fmtDate(iso){
   try{ return new Date(iso).toLocaleString('id-ID', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}); }
   catch(e){ return iso; }
 }
+
+/* Cari item berdasarkan ID (angka/teks dianggap sama). */
+function findById(list, id){ return list.find(function(x){ return String(x.id) === String(id); }); }
+function copyOrderCode(id){ var o = findById(active, id); if (o && o.code) copyText(o.code, 'Kode disalin'); }
+function copyOrderNumber(id){ var o = findById(active, id); if (o) copyText(o.number, 'Nomor disalin'); }
+function copyHistoryNumber(id){ var h = findById(hist, id); if (h) copyText(h.number, 'Nomor disalin'); }
+function copyNoteText(id){ var n = findById(notes, id); if (n) copyText(n.text, 'Catatan disalin'); }
+function copyLastAddress(){ if (lastAddress) copyText(lastAddress, 'Alamat disalin'); }
+function copyLastCoords(){ if (lastCoords) copyText(lastCoords, 'Koordinat disalin'); }
+function openLastMaps(){ if (lastMapsUrl) window.open(lastMapsUrl, '_blank'); }
 
 /* ============ LAPISAN API (langsung / lewat proxy Vercel) ============ */
 async function httpGet(url, headers){
@@ -528,6 +564,7 @@ async function buyNumber(btn, label){
     hist.unshift({id:order.id, date:order.createdAt, service:order.service, country:order.country, number:order.number, price:order.price, status:order.status});
     save('smsapp.active', active); save('smsapp.history', hist);
     renderActive(); renderHistory();
+    checkOrder(order); // langsung cek kode, tanpa menunggu giliran 15 detik
     $('#buyStatus').textContent = 'Nomor didapat: ' + order.number + ' — menunggu kode SMS masuk.';
     toast('Nomor didapat: ' + order.number);
   }catch(e){ $('#buyStatus').textContent = 'Gagal membeli: ' + e.message; toast('Gagal membeli: ' + e.message); }
@@ -558,7 +595,7 @@ async function checkOrder(o){
       } else if (j.status === 'CANCELED' || j.status === 'BANNED'){ o.status = 'Dibatalkan'; }
       else { o.status = 'Menunggu kode'; }
     }
-    var h = hist.find(function(x){ return x.id === o.id; });
+    var h = findById(hist, o.id);
     if (h) h.status = o.status;
     save('smsapp.active', active); save('smsapp.history', hist);
     renderActive(); renderHistory();
@@ -566,26 +603,26 @@ async function checkOrder(o){
 }
 
 async function finishOrder(id){
-  var o = active.find(function(x){ return x.id === id; }); if (!o) return;
+  var o = findById(active, id); if (!o) return;
   try{
     if (settings.provider === 'smscode'){ await sc('/orders/finish', 'POST', {id: Number(id)}); }
     else if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=6'); }
     else { await s5('/user/finish/' + id); }
     o.status = 'Selesai';
   }catch(e){ toast('Gagal menyelesaikan: ' + e.message); return; }
-  var h = hist.find(function(x){ return x.id === id; }); if (h) h.status = 'Selesai';
+  var h = findById(hist, id); if (h) h.status = 'Selesai';
   save('smsapp.active', active); save('smsapp.history', hist);
   renderActive(); renderHistory(); toast('Nomor ditandai selesai.');
 }
 async function cancelOrder(id){
-  var o = active.find(function(x){ return x.id === id; }); if (!o) return;
+  var o = findById(active, id); if (!o) return;
   try{
     if (settings.provider === 'smscode'){ await sc('/orders/cancel', 'POST', {id: Number(id)}); }
     else if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=8'); }
     else { await s5('/user/cancel/' + id); }
     o.status = 'Dibatalkan';
   }catch(e){ toast('Gagal membatalkan: ' + e.message); return; }
-  var h = hist.find(function(x){ return x.id === id; }); if (h) h.status = 'Dibatalkan';
+  var h = findById(hist, id); if (h) h.status = 'Dibatalkan';
   active = active.filter(function(x){ return x.id !== id; });
   save('smsapp.active', active); save('smsapp.history', hist);
   renderActive(); renderHistory(); toast('Nomor dibatalkan & dihapus dari daftar aktif.');
@@ -615,18 +652,18 @@ function renderActive(){
       '<div class="mut">' + esc(serviceLabel(o.service)) + ' · ' + esc(countryLabel(o.country)) + ' · ' + fmtDate(o.createdAt) + (o.price != null ? ' · harga: ' + esc(o.price) : '') + '</div>' +
       (o.code
         ? '<div class="mt"><span class="mut">Kode SMS:</span><br><span class="code">' + esc(o.code) + '</span> ' +
-          '<button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(o.code) + ', \'Kode disalin\')">Salin Kode</button></div>'
+          '<button class="btn2 btn-sm" type="button" onclick="copyOrderCode(' + o.id + ')">Salin Kode</button></div>'
         : '<div class="mut mt">Kode belum masuk.</div>') +
       '<div class="row mt">' +
-        '<button class="btn2 btn-sm" type="button" onclick="checkOrderById(' + JSON.stringify(o.id) + ')">Cek Kode</button>' +
-        '<button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(o.number) + ', \'Nomor disalin\')">Salin Nomor</button>' +
-        '<button class="btn2 btn-sm" type="button" onclick="finishOrder(' + JSON.stringify(o.id) + ')">Selesai</button>' +
-        '<button class="btn-danger" type="button" onclick="cancelOrder(' + JSON.stringify(o.id) + ')">Batalkan</button>' +
+        '<button class="btn2 btn-sm" type="button" onclick="checkOrderById(' + o.id + ')">Cek Kode</button>' +
+        '<button class="btn2 btn-sm" type="button" onclick="copyOrderNumber(' + o.id + ')">Salin Nomor</button>' +
+        '<button class="btn2 btn-sm" type="button" onclick="finishOrder(' + o.id + ')">Selesai</button>' +
+        '<button class="btn-danger" type="button" onclick="cancelOrder(' + o.id + ')">Batalkan</button>' +
       '</div></div>';
   }).join('');
 }
 function checkOrderById(id){
-  var o = active.find(function(x){ return x.id === id; });
+  var o = findById(active, id);
   if (o){ toast('Memeriksa kode...'); checkOrder(o); }
 }
 setInterval(function(){
@@ -696,7 +733,9 @@ async function randomLocation(){
     place = la.place; address = la.address; source = la.source;
   }
   lastAddress = address;
+  lastCoords = lat + ', ' + lng;
   var mapsUrl = 'https://www.google.com/maps?q=' + lat + ',' + lng;
+  lastMapsUrl = mapsUrl;
   box.innerHTML =
     '<div class="item"><div class="kv">' +
       '<b>Tempat</b><span>' + esc(place) + '</span>' +
@@ -705,23 +744,63 @@ async function randomLocation(){
       '<b>Sumber</b><span>' + esc(source) + '</span>' +
     '</div>' +
     '<div class="row mt">' +
-      '<button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(address) + ', \'Alamat disalin\')">Salin Alamat</button>' +
-      '<button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(lat + ', ' + lng) + ', \'Koordinat disalin\')">Salin Koordinat</button>' +
-      '<button class="btn2 btn-sm" type="button" onclick="window.open(' + JSON.stringify(mapsUrl) + ', \'_blank\')">Buka di Google Maps</button>' +
+      '<button class="btn2 btn-sm" type="button" onclick="copyLastAddress()">Salin Alamat</button>' +
+      '<button class="btn2 btn-sm" type="button" onclick="copyLastCoords()">Salin Koordinat</button>' +
+      '<button class="btn2 btn-sm" type="button" onclick="openLastMaps()">Buka di Google Maps</button>' +
     '</div></div>';
 }
 
-/* ============ CATATAN ============ */
+/* ============ CATATAN (gaya Infinix: kartu warna + cari) ============ */
+var NOTE_COLORS = [
+  {bg:'#fef3c7', fg:'#451a03'},
+  {bg:'#dcfce7', fg:'#052e16'},
+  {bg:'#fce7f3', fg:'#500724'},
+  {bg:'#dbeafe', fg:'#172554'},
+  {bg:'#ede9fe', fg:'#2e1065'},
+  {bg:'#ffedd5', fg:'#431407'}
+];
+var noteQuery = '';
+var noteColorSel = 0;
+var editingNoteId = null;
+function renderNoteDots(){
+  $('#noteColors').innerHTML = NOTE_COLORS.map(function(c, i){
+    return '<button type="button" class="color-dot' + (i === noteColorSel ? ' sel' : '') + '" style="background:' + c.bg + '" onclick="pickNoteColor(' + i + ')" title="Warna ' + (i + 1) + '"></button>';
+  }).join('');
+}
+function pickNoteColor(i){ noteColorSel = i; renderNoteDots(); }
+function openNoteEditor(id){
+  var n = id != null ? notes.find(function(x){ return x.id === id; }) : null;
+  editingNoteId = n ? n.id : null;
+  $('#noteEditorTitle').textContent = n ? 'Ubah Catatan' : 'Catatan Baru';
+  $('#noteTitle').value = n ? (n.title || '') : '';
+  $('#noteText').value = n ? n.text : '';
+  noteColorSel = n ? (n.color || 0) : (notes.length % NOTE_COLORS.length);
+  renderNoteDots();
+  $('#noteEditor').style.display = '';
+  try{ $('#noteEditor').scrollIntoView(); }catch(e){}
+}
+function closeNoteEditor(){ $('#noteEditor').style.display = 'none'; editingNoteId = null; }
+function editNote(id){ openNoteEditor(id); }
 function renderNotes(){
+  var changed = false;
+  notes.forEach(function(n, i){ if (n.color == null){ n.color = i % NOTE_COLORS.length; changed = true; } });
+  if (changed) save('smsapp.notes', notes);
   var box = $('#notesList');
-  if (!notes.length){ box.innerHTML = '<p class="empty">Belum ada catatan.</p>'; return; }
-  box.innerHTML = notes.map(function(n){
-    return '<div class="item"><div class="note-title">' + esc(n.title || '(tanpa judul)') + '</div>' +
-      '<div class="mut">' + fmtDate(n.date) + '</div>' +
-      '<div class="note-text">' + esc(n.text) + '</div>' +
-      '<div class="row">' +
-        '<button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(n.text) + ', \'Catatan disalin\')">Salin</button>' +
-        '<button class="btn-danger" type="button" onclick="deleteNote(' + n.id + ')">Hapus</button>' +
+  var list = notes.filter(function(n){
+    if (!noteQuery) return true;
+    return (((n.title || '') + ' ' + n.text).toLowerCase().indexOf(noteQuery) >= 0);
+  });
+  if (!notes.length){ box.innerHTML = '<p class="empty">Belum ada catatan. Ketuk + untuk menulis.</p>'; return; }
+  if (!list.length){ box.innerHTML = '<p class="empty">Tidak ada catatan yang cocok dengan pencarian.</p>'; return; }
+  box.innerHTML = list.map(function(n){
+    var c = NOTE_COLORS[n.color % NOTE_COLORS.length];
+    return '<div class="note-card" style="background:' + c.bg + ';color:' + c.fg + '" onclick="editNote(' + n.id + ')">' +
+      '<div class="note-card-title">' + esc(n.title || '(tanpa judul)') + '</div>' +
+      '<div class="note-card-text">' + esc(n.text) + '</div>' +
+      '<div class="note-card-date">' + fmtDate(n.date) + '</div>' +
+      '<div class="note-card-actions">' +
+        '<button type="button" onclick="event.stopPropagation(); copyNoteText(' + n.id + ')">Salin</button>' +
+        '<button type="button" onclick="event.stopPropagation(); deleteNote(' + n.id + ')">Hapus</button>' +
       '</div></div>';
   }).join('');
 }
@@ -729,13 +808,20 @@ function addNote(){
   var title = $('#noteTitle').value.trim();
   var text = $('#noteText').value.trim();
   if (!text){ toast('Isi catatan dulu'); return; }
-  notes.unshift({id:Date.now(), title:title, text:text, date:new Date().toISOString()});
+  if (editingNoteId != null){
+    var n = notes.find(function(x){ return x.id === editingNoteId; });
+    if (n){ n.title = title; n.text = text; n.color = noteColorSel; n.date = new Date().toISOString(); }
+    toast('Catatan diubah.');
+  } else {
+    notes.unshift({id:Date.now(), title:title, text:text, color:noteColorSel, date:new Date().toISOString()});
+    toast('Catatan disimpan.');
+  }
   save('smsapp.notes', notes);
   $('#noteTitle').value = ''; $('#noteText').value = '';
-  renderNotes(); toast('Catatan disimpan.');
+  closeNoteEditor(); renderNotes();
 }
 function deleteNote(id){
-  notes = notes.filter(function(n){ return n.id !== id; });
+  notes = notes.filter(function(n){ return String(n.id) !== String(id); });
   save('smsapp.notes', notes); renderNotes(); toast('Catatan dihapus.');
 }
 
@@ -747,12 +833,12 @@ function renderHistory(){
     hist.map(function(h){
       return '<tr><td>' + fmtDate(h.date) + '</td><td>' + esc(serviceLabel(h.service)) + '<br><span class="mut">' + esc(countryLabel(h.country)) + (h.price != null ? ' · ' + esc(h.price) : '') + '</span></td>' +
         '<td><b>' + esc(h.number) + '</b></td><td>' + badgeFor(h.status) + '</td>' +
-        '<td><button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(h.number) + ', \'Nomor disalin\')">Salin</button> ' +
-        '<button class="btn-danger" type="button" onclick="deleteHistory(' + JSON.stringify(h.id) + ')">Hapus</button></td></tr>';
+        '<td><button class="btn2 btn-sm" type="button" onclick="copyHistoryNumber(' + h.id + ')">Salin</button> ' +
+        '<button class="btn-danger" type="button" onclick="deleteHistory(' + h.id + ')">Hapus</button></td></tr>';
     }).join('') + '</tbody></table>';
 }
 function deleteHistory(id){
-  hist = hist.filter(function(h){ return h.id !== id; });
+  hist = hist.filter(function(h){ return String(h.id) !== String(id); });
   save('smsapp.history', hist); renderHistory();
 }
 
@@ -906,6 +992,9 @@ $('#modeBtn').addEventListener('click', function(){
   save('smsapp.mode', uiMode); applyMode(); toast('Mode tampilan: ' + (uiMode === 'wide' ? 'Lebar' : 'Mobile'));
 });
 $('#addNoteBtn').addEventListener('click', addNote);
+$('#noteFab').addEventListener('click', function(){ openNoteEditor(null); });
+$('#cancelNoteBtn').addEventListener('click', closeNoteEditor);
+$('#noteSearch').addEventListener('input', function(){ noteQuery = this.value.toLowerCase().trim(); renderNotes(); });
 $('#clearHistory').addEventListener('click', function(){
   if (!hist.length) return;
   if (confirm('Hapus semua riwayat pembelian?')){ hist = []; save('smsapp.history', hist); renderHistory(); toast('Riwayat dihapus.'); }
@@ -922,6 +1011,7 @@ loadSettingsToForm();
 applyMode();
 renderActive(); renderNotes(); renderHistory(); renderVouchers(); renderLinks();
 if (settings.apiKey || settings.proxy){ refreshBalance(); refreshPrice(); }
+active.forEach(checkOrder); // langsung cek kode nomor aktif saat aplikasi dibuka
 if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')){
   navigator.serviceWorker.register('sw.js').catch(function(){});
 }
