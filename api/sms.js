@@ -11,6 +11,8 @@
 //   jadi kolom API key di aplikasi boleh dikosongkan — key tidak tersimpan di browser.
 //   Key yang dikirim dari aplikasi (bila diisi) tetap dipakai; key Vercel hanya
 //   dipakai bila aplikasi tidak mengirim key.
+//   Dua pengguna: SMS_API_KEY untuk Boy, SMS_API_KEY_BOY2 untuk Boy 2.
+//   Aplikasi mengirim profile ('boy'/'boy2') di tiap panggilan, proxy memakai key yang cocok.
 // Layanan yang didukung: SMS-Activate, 5sim, SMSCode (smscode.gg).
 // Hanya host di ALLOW yang boleh diteruskan.
 
@@ -39,7 +41,8 @@ module.exports = async function (req, res) {
     return;
   }
   // Suntikkan API key dari environment Vercel bila aplikasi tidak mengirim key.
-  var serverKey = process.env.SMS_API_KEY || '';
+  // Profil pengguna: 'boy' (default) memakai SMS_API_KEY, 'boy2' memakai SMS_API_KEY_BOY2.
+  var serverKey = (body.profile === 'boy2') ? (process.env.SMS_API_KEY_BOY2 || '') : (process.env.SMS_API_KEY || '');
   if (serverKey) {
     if (u.hostname === 'api.sms-activate.ae' && !u.searchParams.get('api_key')) {
       u.searchParams.set('api_key', serverKey);
