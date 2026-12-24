@@ -8,7 +8,7 @@ Aplikasi web untuk membeli nomor virtual, menerima kode SMS, membuat data acak l
 
 | Panel | Isi |
 |---|---|
-| **Pengaturan API** | Pilih layanan SMS (SMS-Activate / 5sim), tempel API key, URL proxy Vercel (opsional), Google Maps API key (opsional) |
+| **Pengaturan API** | Pilih layanan SMS (SMSCode, SMS-Activate, 5sim), tempel API key, URL proxy Vercel (opsional), Google Maps API key (opsional) |
 | **Beli Nomor** | Cek saldo, pilih layanan (WhatsApp, Telegram, Google, TikTok, dll) & negara, lihat harga, beli nomor |
 | **Nomor Aktif** | Nomor yang dibeli + kode SMS yang masuk (dicek otomatis tiap 15 detik), tombol Salin Kode, Selesai, Batalkan |
 | **Data Acak — Google Maps** | Tombol acak lokasi (Indonesia / dunia) → alamat asli + koordinat + tombol Salin & Buka di Google Maps |
@@ -62,11 +62,17 @@ git push -u origin main
 ### GitHub Pages (alternatif, tanpa proxy)
 Repo → **Settings → Pages** → Source: **Deploy from a branch** → Branch: `main` → Save. Aplikasi tampil di `https://USERNAME.github.io/panel-sms-kode/` — tapi panggilan API SMS langsung dari browser kemungkinan besar diblokir CORS, jadi tetap isi URL proxy Vercel di Pengaturan bila ingin fitur SMS jalan.
 
+## Layanan SMS yang didukung
+
+- **SMSCode (smscode.gg) — bawaan.** API di `https://api.smscode.gg/v1`, autentikasi `Authorization: Bearer <token>`, saldo dan harga dalam Rupiah (IDR). Token dibuat di dashboard SMSCode → **Pengaturan Akun**. Dokumentasi: https://smscode.gg/id/docs
+- **SMS-Activate** (`api.sms-activate.ae`) dan **5sim** (`5sim.net`) — tetap didukung, pilih di Pengaturan API.
+
 ## API key yang dipakai
 
-- **Layanan SMS:** buka akun SMS-Activate (menu profil → API key) atau 5sim (menu profil → API key). Ada dua cara memakainya:
-  1. **Simpan di Vercel (disarankan):** di dashboard Vercel → Project `panel-sms-kode` → **Settings → Environment Variables** → tambah `SMS_API_KEY` = API key kamu, centang **Production**, Save, lalu **Redeploy**. Proxy menyuntikkan key itu otomatis ke tiap panggilan, jadi kolom API key di aplikasi boleh dikosongkan dan key tidak tersimpan di browser.
+- **Layanan SMS (SMSCode):** buat token di dashboard SMSCode → Pengaturan Akun. Ada dua cara memakainya:
+  1. **Simpan di Vercel (disarankan):** di dashboard Vercel → Project `panel-sms-kode` → **Settings → Environment Variables** → tambah `SMS_API_KEY` = token kamu, centang **Production**, Save, lalu **Redeploy**. Proxy menyuntikkan key itu otomatis ke tiap panggilan, jadi kolom API key di aplikasi boleh dikosongkan dan key tidak tersimpan di browser.
   2. **Isi di aplikasi:** tempel di **Pengaturan API**. API key hanya tersimpan di perangkatmu.
+- **SMS-Activate / 5sim:** buka akun masing-masing (menu profil → API key), lalu pakai cara 1 atau 2 yang sama di atas.
 - **Google Maps (opsional):** untuk data acak, tanpa key aplikasi memakai OpenStreetMap (gratis, tanpa key) sebagai sumber alamat. Kalau mau sumber Google Maps, buat key di Google Cloud Console → aktifkan **Geocoding API** → tempel di Pengaturan, dan isi URL proxy Vercel (panggilan Google juga butuh proxy dari browser).
 
 ## Catatan

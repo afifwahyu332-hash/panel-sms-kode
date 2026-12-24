@@ -84,6 +84,7 @@ a{color:var(--blue)}
       <p class="sub">API key bisa disimpan langsung di Vercel (Environment Variable <code>SMS_API_KEY</code>) supaya tidak perlu diisi di sini — atau isi di bawah, hanya tersimpan di browser perangkatmu sendiri (localStorage). Tidak dikirim ke mana pun kecuali ke layanan SMS / proxy yang kamu isi di sini.</p>
       <label for="provider">Layanan SMS</label>
       <select id="provider">
+        <option value="smscode">SMSCode (smscode.gg)</option>
         <option value="sms-activate">SMS-Activate (api.sms-activate.ae)</option>
         <option value="5sim">5sim (5sim.net)</option>
       </select>
@@ -203,11 +204,12 @@ var COUNTRIES = [
 ];
 var SA_BASE = 'https://api.sms-activate.ae/stubs/handler_api.php';
 var S5_BASE = 'https://5sim.net/v1';
+var SC_BASE = 'https://api.smscode.gg/v1';
 
 /* ============ PENYIMPANAN LOKAL ============ */
 function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-var settings = load('smsapp.settings', {provider:'sms-activate', apiKey:'', googleKey:'', proxy:'', country:'id', service:'wa'});
+var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:'', country:'id', service:'wa'});
 var active   = load('smsapp.active', []);
 var history  = load('smsapp.history', []);
 var notes    = load('smsapp.notes', []);
@@ -250,11 +252,63 @@ async function httpGet(url, headers){
   var r2 = await fetch(url, {headers: headers || {}});
   return await r2.text();
 }
+async function httpPost(url, headers, data){
+  var payload = JSON.stringify(data || {});
+  if (settings.proxy){
+    var r = await fetch(settings.proxy, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url:url, method:'POST', headers:headers || {}, body:payload})});
+    var j = await r.json();
+    if (j.error) throw new Error(j.error);
+    if (j.status && j.status >= 400) throw new Error('Server menjawab HTTP ' + j.status);
+    return j.body;
+  }
+  var r2 = await fetch(url, {method:'POST', headers:headers || {}, body:payload});
+  return await r2.text();
+}
 function sa(action, extra){
   return httpGet(SA_BASE + '?api_key=' + encodeURIComponent(settings.apiKey) + '&action=' + action + (extra || ''));
 }
 function s5(path){
   return httpGet(S5_BASE + path, {Authorization:'Bearer ' + settings.apiKey, Accept:'application/json'});
+}
+function sc(path, method, data, extraHeaders){
+  var headers = {Authorization:'Bearer ' + settings.apiKey, Accept:'application/json'};
+  if (extraHeaders){ for (var k in extraHeaders){ headers[k] = extraHeaders[k]; } }
+  if (method === 'POST'){ headers['Content-Type'] = 'application/json'; return httpPost(SC_BASE + path, headers, data || {}); }
+  return httpGet(SC_BASE + path, headers);
+}
+/* Cache katalog SMSCode (negara & layanan) selama sesi, supaya tidak diunduh berulang. */
+var scCache = {countries:null, services:{}};
+async function scCountries(){
+  if (!scCache.countries){
+    var j = JSON.parse(await sc('/catalog/countries', 'GET'));
+    if (!j.success) throw new Error((j.error && j.error.message) || 'Gagal memuat daftar negara SMSCode');
+    scCache.countries = j.data;
+  }
+  return scCache.countries;
+}
+async function scServices(countryId){
+  if (!scCache.services[countryId]){
+    var j = JSON.parse(await sc('/catalog/services?country_id=' + countryId, 'GET'));
+    if (!j.success) throw new Error((j.error && j.error.message) || 'Gagal memuat daftar layanan SMSCode');
+    scCache.services[countryId] = j.data;
+  }
+  return scCache.services[countryId];
+}
+/* Cari ID numerik negara & layanan SMSCode dari pilihan di aplikasi. */
+async function scResolve(){
+  var ct = COUNTRIES.find(function(c){ return c.k === settings.country; });
+  var svc = SERVICES.find(function(s){ return s.k === settings.service; });
+  var countries = await scCountries();
+  var country = countries.find(function(c){ return (c.code || '').toUpperCase() === ct.k.toUpperCase(); });
+  if (!country) throw new Error('Negara ' + ct.label + ' tidak tersedia di SMSCode.');
+  var services = await scServices(country.id);
+  var service = services.find(function(s){ return s.code === svc.k; });
+  if (!service) throw new Error('Layanan ' + svc.label + ' tidak tersedia di SMSCode untuk ' + ct.label + '.');
+  return {countryId: country.id, platformId: service.id};
+}
+function scError(j, fallback){
+  return new Error((j && j.error && j.error.message) || (j && j.message) || fallback);
 }
 function needKey(){
   if (!settings.apiKey && !settings.proxy){ toast('Isi API key dulu di Pengaturan (atau simpan di Vercel)'); $('#settingsBox').open = true; return true; }
@@ -267,7 +321,13 @@ async function refreshBalance(){
   $('#balanceText').textContent = '...';
   try{
     var bal;
-    if (settings.provider === 'sms-activate'){
+    if (settings.provider === 'smscode'){
+      var bj = JSON.parse(await sc('/balance', 'GET'));
+      if (!bj.success) throw scError(bj, 'Gagal cek saldo SMSCode');
+      bal = bj.data.balance;
+      $('#balanceText').textContent = 'Rp ' + Number(bal).toLocaleString('id-ID');
+      $('#balanceNote').textContent = 'Saldo SMSCode (Rupiah).';
+    } else if (settings.provider === 'sms-activate'){
       var t = await sa('getBalance');
       var m = t.match(/ACCESS_BALANCE:([\d.]+)/);
       if (!m) throw new Error('Jawaban server: ' + t);
@@ -285,6 +345,16 @@ async function refreshBalance(){
 async function refreshPrice(){
   var svc = SERVICES.find(function(s){ return s.k === $('#service').value; });
   var ct = COUNTRIES.find(function(c){ return c.k === $('#country').value; });
+  if (settings.provider === 'smscode'){
+    try{
+      var r = await scResolve();
+      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=1&page=1', 'GET'));
+      if (!pj.success) throw scError(pj, 'Gagal memuat harga SMSCode');
+      var p = pj.data && pj.data[0];
+      $('#priceText').textContent = p ? ('Harga: ±Rp ' + Number(p.price).toLocaleString('id-ID') + '  ·  tersedia: ' + p.available + ' nomor') : '';
+    }catch(e){ $('#priceText').textContent = ''; }
+    return;
+  }
   if (settings.provider !== 'sms-activate' || (!settings.apiKey && !settings.proxy)){ $('#priceText').textContent = ''; return; }
   try{
     var j = JSON.parse(await sa('getPrices', '&service=' + svc.sa + '&country=' + ct.sa));
@@ -305,7 +375,19 @@ async function buyNumber(){
   $('#buyStatus').textContent = '';
   try{
     var order;
-    if (settings.provider === 'sms-activate'){
+    if (settings.provider === 'smscode'){
+      var r = await scResolve();
+      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=1&page=1', 'GET'));
+      if (!pj.success) throw scError(pj, 'Gagal memuat produk SMSCode');
+      var p = pj.data && pj.data[0];
+      if (!p || !p.available) throw new Error('Nomor tidak tersedia untuk layanan & negara ini. Coba negara lain.');
+      var key = 'sc' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      var cj = JSON.parse(await sc('/orders/create', 'POST', {catalog_product_id: p.catalog_product_id, quantity: 1}, {'Idempotency-Key': key}));
+      if (!cj.success) throw scError(cj, 'Gagal membeli nomor SMSCode');
+      var ord = cj.data && cj.data.orders && cj.data.orders[0];
+      if (!ord) throw new Error('Jawaban server: ' + JSON.stringify(cj.data));
+      order = {id:String(ord.id), number:ord.phone_number, service:svc.k, country:ct.k, price:('Rp ' + Number(ord.amount).toLocaleString('id-ID')), status:'Menunggu kode', code:null, createdAt:new Date().toISOString()};
+    } else if (settings.provider === 'sms-activate'){
       var t = await sa('getNumber', '&service=' + svc.sa + '&country=' + ct.sa);
       if (t.indexOf('NO_BALANCE') === 0) throw new Error('Saldo tidak cukup untuk layanan ini.');
       if (t.indexOf('NO_NUMBERS') === 0) throw new Error('Nomor tidak tersedia untuk layanan & negara ini. Coba negara lain.');
@@ -331,7 +413,15 @@ async function buyNumber(){
 async function checkOrder(o){
   if ((!settings.apiKey && !settings.proxy) || o.code || o.status === 'Dibatalkan' || o.status === 'Selesai') return;
   try{
-    if (settings.provider === 'sms-activate'){
+    if (settings.provider === 'smscode'){
+      var oj = JSON.parse(await sc('/orders/' + o.id, 'GET'));
+      if (!oj.success) throw scError(oj, 'Gagal memeriksa pesanan SMSCode');
+      var d = oj.data;
+      if (d.otp_code){
+        o.code = d.otp_code; o.status = 'Kode diterima';
+      } else if (d.status === 'CANCELED' || d.status === 'EXPIRED'){ o.status = 'Dibatalkan'; }
+      else { o.status = 'Menunggu kode'; }
+    } else if (settings.provider === 'sms-activate'){
       var t = await sa('getStatus', '&id=' + o.id);
       if (t.indexOf('STATUS_OK:') === 0){
         o.code = t.split(':')[1]; o.status = 'Kode diterima';
@@ -354,7 +444,8 @@ async function checkOrder(o){
 async function finishOrder(id){
   var o = active.find(function(x){ return x.id === id; }); if (!o) return;
   try{
-    if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=6'); }
+    if (settings.provider === 'smscode'){ await sc('/orders/finish', 'POST', {id: Number(id)}); }
+    else if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=6'); }
     else { await s5('/user/finish/' + id); }
     o.status = 'Selesai';
   }catch(e){ toast('Gagal menyelesaikan: ' + e.message); return; }
@@ -365,7 +456,8 @@ async function finishOrder(id){
 async function cancelOrder(id){
   var o = active.find(function(x){ return x.id === id; }); if (!o) return;
   try{
-    if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=8'); }
+    if (settings.provider === 'smscode'){ await sc('/orders/cancel', 'POST', {id: Number(id)}); }
+    else if (settings.provider === 'sms-activate'){ await sa('setStatus', '&id=' + id + '&status=8'); }
     else { await s5('/user/cancel/' + id); }
     o.status = 'Dibatalkan';
   }catch(e){ toast('Gagal membatalkan: ' + e.message); return; }
