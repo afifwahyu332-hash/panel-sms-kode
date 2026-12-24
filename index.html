@@ -143,7 +143,7 @@ body.mode-wide footer{max-width:720px}
   <!-- TOMBOL UTAMA -->
   <section class="pad">
     <button id="randomBtn" class="padbtn b-blue" type="button">Data Alamat</button>
-    <button id="copyVoucherBtn" class="padbtn b-gold" type="button">Copy Voucher</button>
+    <button id="daftarVoucherBtn" class="padbtn b-gold" type="button">Daftar Voucher</button>
     <button id="buyBtn" class="padbtn b-red" type="button">Order SMS</button>
     <button id="copyCodeBtn" class="padbtn b-blue" type="button">Copy Code</button>
     <button id="copyNumberBtn" class="padbtn b-green" type="button">Copy Nomor</button>
@@ -184,7 +184,7 @@ body.mode-wide footer{max-width:720px}
   <!-- MENU KHUSUS -->
   <section class="card">
     <h2>Menu Khusus — Voucher &amp; Link</h2>
-    <p class="sub">Tulis voucher dan link di sini. Ketuk satu item untuk memilihnya — Copy Voucher menyalin kode voucher yang terpilih, Copy Link menyalin link yang sedang aktif. Nama voucher dan nama link bisa di-custom sesukamu, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Voucher yang punya link ikut masuk putaran Next Link. Next Link hanya melewati yang aktif, sesuai urutan.</p>
+    <p class="sub">Tulis voucher dan link di sini. Ketuk satu voucher untuk memilih dan menyalin kodenya — Copy Link menyalin link yang sedang aktif. Nama voucher dan nama link bisa di-custom sesukamu, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Voucher yang punya link ikut masuk putaran Next Link. Next Link hanya melewati yang aktif, sesuai urutan.</p>
     <div class="mut" id="currentVoucher">Voucher terpilih: —</div>
     <label for="voucherNameInput">Nama voucher (bisa di-custom)</label>
     <input type="text" id="voucherNameInput" placeholder="cth: Voucher Shopee 10%, Diskon Toko, ...">
@@ -951,7 +951,7 @@ function cancelEditLink(){
   $('#cancelLinkBtn').style.display = 'none';
 }
 var editingVoucherId = null;
-function selectVoucher(id){ selVoucher = id; selRot = 'voucher:' + id; renderVouchers(); }
+function selectVoucher(id){ selVoucher = id; selRot = 'voucher:' + id; renderVouchers(); var v = vouchers.find(function(x){ return x.id === id; }); if (v) copyText(v.text, 'Voucher disalin'); }
 function selectLink(id){ selLink = id; selRot = 'link:' + id; renderLinks(); }
 function deleteVoucher(id){ vouchers = vouchers.filter(function(v){ return v.id !== id; }); save('smsapp.vouchers', vouchers); renderVouchers(); toast('Voucher dihapus.'); }
 function deleteLink(id){ links = links.filter(function(l){ return l.id !== id; }); save('smsapp.links', links); renderLinks(); toast('Link dihapus.'); }
@@ -1122,7 +1122,7 @@ $('#randomBtn').addEventListener('click', async function(){
   if (lastAddress && lastAddress !== '—'){ copyText(lastAddress, 'Alamat disalin'); }
   else { toast('Alamat tidak ditemukan, coba lagi'); }
 });
-$('#copyVoucherBtn').addEventListener('click', copyVoucher);
+$('#daftarVoucherBtn').addEventListener('click', function(){ var el = $('#voucherList'); if (el) el.scrollIntoView({behavior:'smooth', block:'center'}); });
 $('#copyCodeBtn').addEventListener('click', copyCode);
 $('#copyNumberBtn').addEventListener('click', copyNumber);
 $('#copyLinkBtn').addEventListener('click', copyLink);
