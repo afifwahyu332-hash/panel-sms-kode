@@ -211,7 +211,7 @@ function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:'', country:'id', service:'wa'});
 var active   = load('smsapp.active', []);
-var history  = load('smsapp.history', []);
+var hist  = load('smsapp.history', []); // JANGAN dinamai "history": bentrok dengan window.history (read-only) dan mematikan seluruh skrip dalam strict mode.
 var notes    = load('smsapp.notes', []);
 
 /* ============ BANTUAN UI ============ */
@@ -401,8 +401,8 @@ async function buyNumber(){
       order = {id:String(j.id), number:j.phone, service:svc.k, country:ct.k, price:(j.price != null ? j.price : null), status:'Menunggu kode', code:null, createdAt:new Date().toISOString()};
     }
     active.unshift(order);
-    history.unshift({id:order.id, date:order.createdAt, service:order.service, country:order.country, number:order.number, price:order.price, status:order.status});
-    save('smsapp.active', active); save('smsapp.history', history);
+    hist.unshift({id:order.id, date:order.createdAt, service:order.service, country:order.country, number:order.number, price:order.price, status:order.status});
+    save('smsapp.active', active); save('smsapp.history', hist);
     renderActive(); renderHistory();
     $('#buyStatus').textContent = 'Nomor didapat: ' + order.number + ' — menunggu kode SMS masuk.';
     toast('Nomor didapat: ' + order.number);
@@ -434,9 +434,9 @@ async function checkOrder(o){
       } else if (j.status === 'CANCELED' || j.status === 'BANNED'){ o.status = 'Dibatalkan'; }
       else { o.status = 'Menunggu kode'; }
     }
-    var h = history.find(function(x){ return x.id === o.id; });
+    var h = hist.find(function(x){ return x.id === o.id; });
     if (h) h.status = o.status;
-    save('smsapp.active', active); save('smsapp.history', history);
+    save('smsapp.active', active); save('smsapp.history', hist);
     renderActive(); renderHistory();
   }catch(e){ /* biarkan polling berikutnya mencoba lagi */ }
 }
@@ -449,8 +449,8 @@ async function finishOrder(id){
     else { await s5('/user/finish/' + id); }
     o.status = 'Selesai';
   }catch(e){ toast('Gagal menyelesaikan: ' + e.message); return; }
-  var h = history.find(function(x){ return x.id === id; }); if (h) h.status = 'Selesai';
-  save('smsapp.active', active); save('smsapp.history', history);
+  var h = hist.find(function(x){ return x.id === id; }); if (h) h.status = 'Selesai';
+  save('smsapp.active', active); save('smsapp.history', hist);
   renderActive(); renderHistory(); toast('Nomor ditandai selesai.');
 }
 async function cancelOrder(id){
@@ -461,9 +461,9 @@ async function cancelOrder(id){
     else { await s5('/user/cancel/' + id); }
     o.status = 'Dibatalkan';
   }catch(e){ toast('Gagal membatalkan: ' + e.message); return; }
-  var h = history.find(function(x){ return x.id === id; }); if (h) h.status = 'Dibatalkan';
+  var h = hist.find(function(x){ return x.id === id; }); if (h) h.status = 'Dibatalkan';
   active = active.filter(function(x){ return x.id !== id; });
-  save('smsapp.active', active); save('smsapp.history', history);
+  save('smsapp.active', active); save('smsapp.history', hist);
   renderActive(); renderHistory(); toast('Nomor dibatalkan & dihapus dari daftar aktif.');
 }
 
@@ -582,9 +582,9 @@ function deleteNote(id){
 /* ============ RIWAYAT PEMBELIAN ============ */
 function renderHistory(){
   var box = $('#historyList');
-  if (!history.length){ box.innerHTML = '<p class="empty">Belum ada pembelian. Riwayat terisi otomatis saat kamu membeli nomor.</p>'; return; }
+  if (!hist.length){ box.innerHTML = '<p class="empty">Belum ada pembelian. Riwayat terisi otomatis saat kamu membeli nomor.</p>'; return; }
   box.innerHTML = '<table><thead><tr><th>Tanggal</th><th>Layanan</th><th>Nomor</th><th>Status</th><th></th></tr></thead><tbody>' +
-    history.map(function(h){
+    hist.map(function(h){
       return '<tr><td>' + fmtDate(h.date) + '</td><td>' + esc(serviceLabel(h.service)) + '<br><span class="mut">' + esc(countryLabel(h.country)) + (h.price != null ? ' · ' + esc(h.price) : '') + '</span></td>' +
         '<td><b>' + esc(h.number) + '</b></td><td>' + badgeFor(h.status) + '</td>' +
         '<td><button class="btn2 btn-sm" type="button" onclick="copyText(' + JSON.stringify(h.number) + ', \'Nomor disalin\')">Salin</button> ' +
@@ -592,8 +592,8 @@ function renderHistory(){
     }).join('') + '</tbody></table>';
 }
 function deleteHistory(id){
-  history = history.filter(function(h){ return h.id !== id; });
-  save('smsapp.history', history); renderHistory();
+  hist = hist.filter(function(h){ return h.id !== id; });
+  save('smsapp.history', hist); renderHistory();
 }
 
 /* ============ PENGATURAN ============ */
@@ -629,8 +629,8 @@ $('#buyBtn').addEventListener('click', buyNumber);
 $('#randomBtn').addEventListener('click', randomLocation);
 $('#addNoteBtn').addEventListener('click', addNote);
 $('#clearHistory').addEventListener('click', function(){
-  if (!history.length) return;
-  if (confirm('Hapus semua riwayat pembelian?')){ history = []; save('smsapp.history', history); renderHistory(); toast('Riwayat dihapus.'); }
+  if (!hist.length) return;
+  if (confirm('Hapus semua riwayat pembelian?')){ hist = []; save('smsapp.history', hist); renderHistory(); toast('Riwayat dihapus.'); }
 });
 $('#showKey').addEventListener('click', function(){
   var f = $('#apiKey'); f.type = (f.type === 'password') ? 'text' : 'password';
