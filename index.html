@@ -128,7 +128,7 @@ body.mode-wide footer{max-width:720px}
   <!-- STATISTIK -->
   <section class="stats">
     <div class="stat"><span>Saldo</span><strong id="balanceText">—</strong><span class="note" id="balanceNote">Tekan Cek Saldo di bawah</span></div>
-    <div class="stat"><span>Pengguna</span><strong id="adminName">Boy</strong><span class="note">SMSCode · Shopee Indonesia</span><div class="row" style="margin-top:8px"><button class="btn2 btn-sm" id="profileBoyBtn" type="button">Boy</button><button class="btn2 btn-sm" id="profileBoy2Btn" type="button">Boy 2</button></div></div>
+    <div class="stat"><span>Pengguna</span><strong id="adminName">Boy</strong><span class="note">SMSCode · Shopee Filipina</span><div class="row" style="margin-top:8px"><button class="btn2 btn-sm" id="profileBoyBtn" type="button">Boy</button><button class="btn2 btn-sm" id="profileBoy2Btn" type="button">Boy 2</button></div></div>
   </section>
 
   <!-- MENU -->
@@ -175,6 +175,7 @@ body.mode-wide footer{max-width:720px}
     <select id="service"></select>
     <label for="country">Negara nomor</label>
     <select id="country"></select>
+    <div class="mut">Terkunci: hanya Shopee Filipina, harga mulai Rp 888.</div>
     <div class="mut mt" id="priceText"></div>
     <div id="priceOptions"></div>
     <div class="mt"><button class="btn" id="buyBtn2" type="button">Beli Nomor (pilihan di atas)</button></div>
@@ -333,7 +334,7 @@ var SC_BASE = 'https://api.smscode.gg/v1';
 function load(k, d){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 var DEFAULT_PROXY = 'https://panel-sms-kode.vercel.app/api/sms';
-var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:DEFAULT_PROXY, country:'id', service:'sp'});
+var settings = load('smsapp.settings', {provider:'smscode', apiKey:'', googleKey:'', proxy:DEFAULT_PROXY, country:'ph', service:'sp'});
 if (!settings.proxy){ settings.proxy = DEFAULT_PROXY; save('smsapp.settings', settings); } // proxy bawaan: langsung terhubung ke SMSCode tanpa isi pengaturan
 var userProfile = load('smsapp.profile', 'boy'); // 'boy' atau 'boy2'
 function currentProfile(){ return userProfile === 'boy2' ? 'boy2' : 'boy'; }
@@ -478,6 +479,7 @@ function needKey(){
 
 /* ============ PILIHAN HARGA SMSCode ============ */
 var scProducts = [];
+var MIN_PRICE = 888; // harga nomor dikunci mulai Rp 888 ke atas (Shopee Filipina)
 var selProduct = null;
 function renderPriceOptions(){
   var box = $('#priceOptions');
@@ -530,13 +532,13 @@ async function refreshPrice(){
   if (settings.provider === 'smscode'){
     try{
       var r = await scResolve();
-      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=5&page=1', 'GET'));
+      var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=10&page=1', 'GET'));
       if (!pj.success) throw scError(pj, 'Gagal memuat harga SMSCode');
-      scProducts = pj.data || [];
+      scProducts = (pj.data || []).filter(function(x){ return Number(x.price) >= MIN_PRICE; }).slice(0, 5);
       if (!scProducts.length || !scProducts.some(function(x){ return x.catalog_product_id === selProduct; })) selProduct = scProducts.length ? scProducts[0].catalog_product_id : null;
       renderPriceOptions();
       var p = scProducts[0];
-      $('#priceText').textContent = p ? ('Termurah: ±Rp ' + Number(p.price).toLocaleString('id-ID') + '  ·  tersedia: ' + p.available + ' nomor — ketuk salah satu harga di bawah untuk memilih.') : '';
+      $('#priceText').textContent = p ? ('Termurah (harga dikunci \u2265 Rp 888): \u00b1Rp ' + Number(p.price).toLocaleString('id-ID') + '  ·  tersedia: ' + p.available + ' nomor — ketuk salah satu harga di bawah untuk memilih.') : '';
     }catch(e){ scProducts = []; selProduct = null; $('#priceText').textContent = ''; $('#priceOptions').innerHTML = ''; }
     return;
   }
@@ -565,9 +567,9 @@ async function buyNumber(btn, label){
       var p = null;
       if (scProducts.length){ p = scProducts.find(function(x){ return x.catalog_product_id === selProduct; }) || scProducts[0]; }
       if (!p){
-        var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=1&page=1', 'GET'));
+        var pj = JSON.parse(await sc('/catalog/products?country_id=' + r.countryId + '&platform_id=' + r.platformId + '&sort=price_asc&limit=10&page=1', 'GET'));
         if (!pj.success) throw scError(pj, 'Gagal memuat produk SMSCode');
-        p = pj.data && pj.data[0];
+        p = (pj.data || []).find(function(x){ return Number(x.price) >= MIN_PRICE; });
       }
       if (!p || !p.available) throw new Error('Nomor tidak tersedia untuk layanan & negara ini. Coba negara lain.');
       var key = 'sc' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
@@ -1111,9 +1113,9 @@ function applyMode(){
 $('#saveSettings').addEventListener('click', saveSettings);
 $('#refreshBalance').addEventListener('click', refreshBalance);
 $('#buyBtn').addEventListener('click', function(){
-  /* Order SMS selalu Shopee Indonesia */
-  $('#service').value = 'sp'; $('#country').value = 'id';
-  settings.service = 'sp'; settings.country = 'id'; save('smsapp.settings', settings);
+  /* Order SMS selalu Shopee Filipina */
+  $('#service').value = 'sp'; $('#country').value = 'ph';
+  settings.service = 'sp'; settings.country = 'ph'; save('smsapp.settings', settings);
   refreshPrice(); buyNumber(this, 'Order SMS');
 });
 $('#buyBtn2').addEventListener('click', function(){ buyNumber(this, 'Beli Nomor (pilihan di atas)'); });
@@ -1167,6 +1169,10 @@ $('#country').addEventListener('change', function(){ settings.country = this.val
 $('#provider').addEventListener('change', function(){ settings.provider = this.value; save('smsapp.settings', settings); refreshPrice(); });
 
 loadSettingsToForm();
+/* Kunci pilihan nomor: hanya Shopee Filipina, harga mulai Rp 888 */
+settings.service = 'sp'; settings.country = 'ph'; save('smsapp.settings', settings);
+$('#service').value = 'sp'; $('#country').value = 'ph';
+$('#service').disabled = true; $('#country').disabled = true;
 applyMode();
 renderActive(); renderNotes(); renderHistory(); renderVouchers(); renderLinks(); renderProfile();
 if (settings.apiKey || settings.proxy){ refreshBalance(); refreshPrice(); }
