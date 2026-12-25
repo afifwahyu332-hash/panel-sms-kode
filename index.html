@@ -149,6 +149,9 @@ body.mode-wide footer{max-width:720px}
 .byline{text-align:center;color:var(--mut);font-size:13px;font-weight:800;padding:0 14px 8px;max-width:390px;margin:0 auto;animation:bylineGlow 2.4s ease-in-out infinite}
 .byline-ft{display:inline-block;font-weight:800;animation:bylineGlow 2.4s ease-in-out infinite}
 @keyframes bylineGlow{0%,100%{text-shadow:0 0 6px rgba(245,158,11,.55),0 0 18px rgba(245,158,11,.28);transform:rotate(-3deg)}50%{text-shadow:0 0 14px rgba(245,158,11,.95),0 0 34px rgba(245,158,11,.5);transform:rotate(3deg)}}
+.byline-main{font-size:14px;color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(100deg,#b45309 15%,#f59e0b 40%,#fef9c3 50%,#f59e0b 60%,#b45309 85%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:bylineMain 3s ease-in-out infinite,bylineShine 2.8s linear infinite}
+@keyframes bylineMain{0%,100%{transform:translateY(0) rotate(-3deg);filter:drop-shadow(0 0 5px rgba(245,158,11,.45))}50%{transform:translateY(-4px) rotate(3deg);filter:drop-shadow(0 0 12px rgba(245,158,11,.85))}}
+@keyframes bylineShine{from{background-position:0% 0}to{background-position:-200% 0}}
 body.mode-wide .byline{max-width:720px}
 body.mode-wide .top2{max-width:720px}
 </style>
@@ -162,7 +165,7 @@ body.mode-wide .top2{max-width:720px}
   </select>
   <button id="balanceText" class="bal-pill" type="button" title="Ketuk untuk cek saldo">Rp —</button>
 </header>
-<div class="byline">by Afif Wahyu</div>
+<div class="byline byline-main">by Afif Wahyu</div>
 <main>
 
   <!-- MENU -->
@@ -344,7 +347,7 @@ body.mode-wide .top2{max-width:720px}
 
 </main>
 <footer>
-  SMS Control Center v2.0.2 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v2.0.3 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
   <br><span class="byline-ft">by Afif Wahyu</span>
 </footer>
