@@ -146,7 +146,9 @@ body.mode-wide footer{max-width:720px}
 .price-name{flex:1;font-size:16px;font-weight:600;min-width:0}
 .price-val{font-size:17px;font-weight:800;color:#dc2626;white-space:nowrap}
 .price-stock{font-size:14px;color:var(--mut);white-space:nowrap}
-.byline{text-align:center;color:var(--mut);font-size:13px;padding:0 14px 8px;max-width:390px;margin:0 auto}
+.byline{text-align:center;color:var(--mut);font-size:13px;font-weight:800;padding:0 14px 8px;max-width:390px;margin:0 auto;animation:bylineGlow 2.4s ease-in-out infinite}
+.byline-ft{display:inline-block;font-weight:800;animation:bylineGlow 2.4s ease-in-out infinite}
+@keyframes bylineGlow{0%,100%{text-shadow:0 0 6px rgba(245,158,11,.55),0 0 18px rgba(245,158,11,.28);transform:rotate(-3deg)}50%{text-shadow:0 0 14px rgba(245,158,11,.95),0 0 34px rgba(245,158,11,.5);transform:rotate(3deg)}}
 body.mode-wide .byline{max-width:720px}
 body.mode-wide .top2{max-width:720px}
 </style>
@@ -342,9 +344,9 @@ body.mode-wide .top2{max-width:720px}
 
 </main>
 <footer>
-  SMS Control Center v2.0.1 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v2.0.2 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
-  <br>by Afif Wahyu
+  <br><span class="byline-ft">by Afif Wahyu</span>
 </footer>
 <div id="toast"></div>
 <script>
