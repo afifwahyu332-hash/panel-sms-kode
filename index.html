@@ -155,7 +155,7 @@ body.mode-wide footer{max-width:720px}
   <!-- TAMBAH NEXT LINK -->
   <section class="card" id="nextLinkCard" style="display:none">
     <h2>Tambah Next Link <button class="mini-btn" id="nlCloseBtn" type="button" title="Tutup" style="float:right">&#10005;</button></h2>
-    <p class="sub">Tambah link sebanyak-banyaknya — tiap link yang ditambahkan langsung muncul di bawah dan bisa di-custom (nama, urutan, aktif/nonaktif, ubah, hapus). Link yang aktif ikut putaran Password &amp; Next Link.</p>
+    <p class="sub">Tambah link sebanyak-banyaknya — tiap link yang ditambahkan langsung muncul di bawah dan bisa di-custom (nama, urutan, aktif/nonaktif, ubah, hapus). Ketuk satu link untuk menyalinnya. Link yang aktif ikut putaran Password &amp; Next Link.</p>
     <label for="nlNameInput">Nama link (bisa di-custom)</label>
     <input type="text" id="nlNameInput" placeholder="cth: Shopee Toko, Link WA, ...">
     <label for="nlUrlInput">Link / URL</label>
@@ -203,7 +203,7 @@ body.mode-wide footer{max-width:720px}
   <!-- MENU KHUSUS -->
   <section class="card">
     <h2>Menu Khusus — Voucher &amp; Link</h2>
-    <p class="sub">Tulis voucher dan link di sini. Ketuk satu voucher untuk memilih dan menyalin kodenya — Password menyalin link yang sedang aktif. Nama voucher dan nama link bisa di-custom sesukamu, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Voucher yang punya link ikut masuk putaran Next Link. Next Link hanya melewati yang aktif, sesuai urutan.</p>
+    <p class="sub">Tulis voucher dan link di sini. Ketuk satu voucher untuk memilih dan menyalin kodenya — Password menyalin link yang sedang aktif. Ketuk satu link untuk menyalinnya. Nama voucher dan nama link bisa di-custom sesukamu, diurutkan dengan ↑ ↓, dan diaktifkan/dinonaktifkan untuk Next Link (tombol ✓). Voucher yang punya link ikut masuk putaran Next Link. Next Link hanya melewati yang aktif, sesuai urutan.</p>
     <div class="mut" id="currentVoucher">Voucher terpilih: —</div>
     <label for="voucherNameInput">Nama voucher (bisa di-custom)</label>
     <input type="text" id="voucherNameInput" placeholder="cth: Voucher Shopee 10%, Diskon Toko, ...">
@@ -310,7 +310,7 @@ body.mode-wide footer{max-width:720px}
 
 </main>
 <footer>
-  SMS Control Center v1.9 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v1.9.1 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
   <br>by Afif Wahyu
 </footer>
@@ -985,7 +985,7 @@ function cancelEditLink(){
 }
 var editingVoucherId = null;
 function selectVoucher(id){ selVoucher = id; selRot = 'voucher:' + id; renderVouchers(); var v = vouchers.find(function(x){ return x.id === id; }); if (v) copyText(v.text, 'Voucher disalin'); }
-function selectLink(id){ selLink = id; selRot = 'link:' + id; renderLinks(); }
+function selectLink(id){ selLink = id; selRot = 'link:' + id; renderLinks(); var l = links.find(function(x){ return x.id === id; }); if (l) copyText(l.text, 'Disalin: ' + linkName(l)); }
 function deleteVoucher(id){ vouchers = vouchers.filter(function(v){ return v.id !== id; }); save('smsapp.vouchers', vouchers); renderVouchers(); toast('Voucher dihapus.'); }
 function deleteLink(id){ links = links.filter(function(l){ return l.id !== id; }); save('smsapp.links', links); renderLinks(); toast('Link dihapus.'); }
 function moveVoucher(id, dir){
