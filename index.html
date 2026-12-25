@@ -134,6 +134,8 @@ body.mode-wide footer{max-width:720px}
 .pill2.mut{background:#e5e7eb;color:#6b7280}
 .pill2.off{background:#fee2e2;color:#b91c1c}
 .otp-line{font-size:17px;margin-bottom:14px}
+.ord-actions{display:flex;gap:10px;margin-bottom:14px}
+.ord-actions .btn2,.ord-actions .btn-danger{flex:1;text-align:center}
 .otp-big{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;font-weight:800;letter-spacing:4px;color:#16a34a}
 .country-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .svc-pill{background:#f4f4f4;border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:16px;font-weight:700}
@@ -201,6 +203,10 @@ body.mode-wide .top2{max-width:720px}
   </section>
   <div class="ord-status"><span id="ordMeta">Belum ada nomor aktif</span><span id="ordBadge" class="pill2 mut">—</span></div>
   <div class="otp-line">Kode OTP: <span id="otpBig" class="otp-big">—</span></div>
+  <div class="ord-actions">
+    <button id="ordResendBtn" class="btn2" type="button">Minta Kode Ulang</button>
+    <button id="ordCancelBtn" class="btn-danger" type="button">Batal</button>
+  </div>
 
   <!-- TAMBAH NEXT LINK -->
   <section class="card" id="nextLinkCard" style="display:none">
@@ -347,7 +353,7 @@ body.mode-wide .top2{max-width:720px}
 
 </main>
 <footer>
-  SMS Control Center v2.0.3 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v2.1.0 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
   <br><span class="byline-ft">by Afif Wahyu</span>
 </footer>
@@ -712,6 +718,28 @@ async function cancelOrder(id){
   renderActive(); renderHistory(); toast('Nomor dibatalkan & dihapus dari daftar aktif.');
 }
 
+/* Minta platform mengirim ulang SMS ke nomor yang disewa (SMSCode: POST /orders/resend {id}).
+   Respons membawa field "resent": false berarti platform tidak mendukung kirim ulang. */
+async function resendOrder(id){
+  var o = findById(active, id);
+  if (!o){ toast('Belum ada nomor aktif'); return; }
+  if (o.code){ toast('Kode sudah diterima'); return; }
+  if (o.status === 'Selesai'){ toast('Nomor sudah selesai'); return; }
+  toast('Meminta kode ulang...');
+  try{
+    if (settings.provider === 'smscode'){
+      var rj = JSON.parse(await sc('/orders/resend', 'POST', {id: Number(id)}, null, o.profile));
+      if (!rj.success) throw scError(rj, 'Gagal minta kode ulang');
+      if (rj.data && rj.data.resent === false){ toast('Platform ini tidak mendukung kirim ulang kode.'); return; }
+    } else if (settings.provider === 'sms-activate'){
+      await sa('setStatus', '&id=' + id + '&status=3');
+    } else {
+      toast('Minta kode ulang tidak didukung untuk layanan ini'); return;
+    }
+    toast('Kode diminta ulang — tunggu SMS masuk.');
+    checkOrder(o); // langsung cek, tanpa menunggu giliran 15 detik
+  }catch(e){ toast('Gagal minta kode ulang: ' + e.message); }
+}
 function badgeFor(status){
   if (status === 'Kode diterima' || status === 'Selesai') return '<span class="badge ok">' + esc(status) + '</span>';
   if (status === 'Dibatalkan') return '<span class="badge bad">' + esc(status) + '</span>';
@@ -753,6 +781,7 @@ function renderActive(){
         : '<div class="mut mt">Kode belum masuk.</div>') +
       '<div class="row mt">' +
         '<button class="btn2 btn-sm" type="button" onclick="checkOrderById(' + o.id + ')">Cek Kode</button>' +
+        '<button class="btn2 btn-sm" type="button" onclick="resendOrder(' + o.id + ')">Minta Kode</button>' +
         '<button class="btn2 btn-sm" type="button" onclick="copyOrderNumber(' + o.id + ')">Salin Nomor</button>' +
         '<button class="btn2 btn-sm" type="button" onclick="finishOrder(' + o.id + ')">Selesai</button>' +
         '<button class="btn-danger" type="button" onclick="cancelOrder(' + o.id + ')">Batalkan</button>' +
@@ -1242,6 +1271,16 @@ $('#copyLinkBtn').addEventListener('click', copyLink);
 $('#copyAddrBtn').addEventListener('click', function(){ if (lastAddress) copyLastAddress(); else toast('Belum ada alamat — tekan Data Acak dulu'); });
 $('#numBox').addEventListener('click', copyNumber);
 $('#codeBtn').addEventListener('click', copyCode);
+$('#ordCancelBtn').addEventListener('click', function(){
+  var o = active[0];
+  if (!o){ toast('Belum ada nomor aktif'); return; }
+  cancelOrder(o.id);
+});
+$('#ordResendBtn').addEventListener('click', function(){
+  var o = active[0];
+  if (!o){ toast('Belum ada nomor aktif'); return; }
+  resendOrder(o.id);
+});
 document.querySelectorAll('.ct-pill').forEach(function(b){
   b.addEventListener('click', function(){ lockCountry(b.getAttribute('data-ct')); });
 });
