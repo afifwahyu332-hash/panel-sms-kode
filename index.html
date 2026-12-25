@@ -146,6 +146,8 @@ body.mode-wide footer{max-width:720px}
 .price-name{flex:1;font-size:16px;font-weight:600;min-width:0}
 .price-val{font-size:17px;font-weight:800;color:#dc2626;white-space:nowrap}
 .price-stock{font-size:14px;color:var(--mut);white-space:nowrap}
+.byline{text-align:center;color:var(--mut);font-size:13px;padding:0 14px 8px;max-width:390px;margin:0 auto}
+body.mode-wide .byline{max-width:720px}
 body.mode-wide .top2{max-width:720px}
 </style>
 </head>
@@ -158,6 +160,7 @@ body.mode-wide .top2{max-width:720px}
   </select>
   <button id="balanceText" class="bal-pill" type="button" title="Ketuk untuk cek saldo">Rp —</button>
 </header>
+<div class="byline">by Afif Wahyu</div>
 <main>
 
   <!-- MENU -->
@@ -298,6 +301,7 @@ body.mode-wide .top2{max-width:720px}
         <button class="btn2" id="cancelNoteBtn" type="button">Batal</button>
       </div>
     </div>
+    <div class="byline" style="margin-top:18px">by Afif Wahyu</div>
   </section>
 
   </div>
@@ -338,7 +342,7 @@ body.mode-wide .top2{max-width:720px}
 
 </main>
 <footer>
-  SMS Control Center v2.0 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
+  SMS Control Center v2.0.1 — berjalan sepenuhnya di sisi klien. API key dan semua data tersimpan lokal (localStorage) di perangkatmu.
   Gunakan sesuai ketentuan layanan SMS yang kamu pakai. Endpoint yang dipakai mengikuti dokumentasi publik SMS-Activate &amp; 5sim.
   <br>by Afif Wahyu
 </footer>
